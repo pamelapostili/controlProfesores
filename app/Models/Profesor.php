@@ -1,6 +1,5 @@
 <?php
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -23,27 +22,25 @@ class Profesor extends Model
         'estatus',
         'estatus_detalle',
         'ubicacion',
-
-        // Geolocalización
-        'latitud' => 'decimal:7',
-        'longitud' => 'decimal:7',
-        'precision_ubicacion' => 'decimal:2',
-        'ubicacion_actualizada_en' => 'datetime',
-        'seguimiento_activo' => 'boolean',
-        'distancia_utp' => 'integer',
+        'latitud',
+        'longitud',
+        'precision_ubicacion',
+        'ubicacion_actualizada_en',
+        'seguimiento_activo',
+        'distancia_utp',
     ];
 
-    protected $casts = [
-        'entrada' => 'datetime:H:i',
-        'salida' => 'datetime:H:i',
+protected $casts = [
+    'entrada' => 'string',
+    'salida' => 'string',
 
-        // Geolocalización
-        'latitud' => 'float',
-        'longitud' => 'float',
-        'precision_ubicacion' => 'float',
-        'ubicacion_actualizada_en' => 'datetime',
-        'seguimiento_activo' => 'boolean',
-    ];
+    'latitud' => 'float',
+    'longitud' => 'float',
+    'precision_ubicacion' => 'float',
+    'ubicacion_actualizada_en' => 'datetime',
+    'seguimiento_activo' => 'boolean',
+    'distancia_utp' => 'integer',
+];
 
     public function horarios(): HasMany
     {
@@ -60,11 +57,52 @@ class Profesor extends Model
         return $this->hasOne(User::class);
     }
 
-    // Estado laboral actual
+    /**
+     * Calcular el estatus laboral según la jornada y las clases.
+     */
+    public function calcularEstatusLaboral(): string
+    {
+        if (!$this->entrada || !$this->salida) {
+            return 'Sin jornada configurada';
+        }
+
+        $horaActual = now()->format('H:i');
+        $entrada = substr((string) $this->entrada, 0, 5);
+        $salida = substr((string) $this->salida, 0, 5);
+
+        if ($horaActual < $entrada) {
+            return 'Fuera de jornada';
+        }
+
+        if ($horaActual >= $salida) {
+            return 'Fin Jornada';
+        }
+
+        $dias = [
+            0 => 'Domingo',
+            1 => 'Lunes',
+            2 => 'Martes',
+            3 => 'Miércoles',
+            4 => 'Jueves',
+            5 => 'Viernes',
+            6 => 'Sábado',
+        ];
+
+        $diaActual = $dias[now()->dayOfWeek];
+
+        $tieneClase = $this->horarios()
+            ->where('dia', $diaActual)
+            ->where('hora_inicio', '<=', $horaActual)
+            ->where('hora_fin', '>', $horaActual)
+            ->exists();
+
+        return $tieneClase ? 'En Clase' : 'Libre';
+    }
+
     public function getEstatusLabelAttribute(): string
     {
         return match ($this->estatus) {
-            'en_clase' => 'En clase',
+            'en_clase' => 'En Clase',
             'libre' => 'Libre',
             'comida' => 'Horario de comida',
             'por_llegar' => 'Ya no tarda en llegar',
@@ -91,7 +129,7 @@ class Profesor extends Model
 
     public function getEstatusGeograficoLabelAttribute(): string
     {
-        return match ($this->estatus_geografico) {
+        return match ($this->estatus_geografico ?? null) {
             'en_universidad' => 'En la universidad',
             'cerca' => 'Está cerca',
             'por_llegar' => 'Ya no tarda en llegar',

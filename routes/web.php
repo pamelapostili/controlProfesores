@@ -70,6 +70,12 @@ Route::patch(
     ])->middleware('role:profesor')
     ->name('profesor.perfil.actualizar');
 
+Route::patch('/profesor/perfil', [ProfesorPanelController::class, 'actualizar'])
+    ->name('profesor.perfil.actualizar');
+
+Route::patch('/profesor/horarios', [ProfesorPanelController::class, 'actualizarHorarios'])
+    ->name('profesor.horarios.actualizar');
+
     // Directorio de profesores para alumnos.
     Route::get('/profesores', [
         ProfesorController::class,

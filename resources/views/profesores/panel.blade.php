@@ -788,13 +788,13 @@
         <div class="d-flex align-items-center gap-3">
 
             {{-- Botón Editar Perfil --}}
-            <button type="button"
-                    class="btn btn-light rounded-pill px-4 py-2 fw-semibold"
-                    data-bs-toggle="modal"
-                    data-bs-target="#editarProfesorModal">
-                <i class="bi bi-pencil-square me-2"></i>
-                Editar Perfil
-            </button>
+<button type="button"
+        class="btn btn-light rounded-pill px-4 py-2 fw-semibold"
+        data-bs-toggle="modal"
+        data-bs-target="#editarPerfilModal">
+    <i class="bi bi-pencil-square me-2"></i>
+    Editar Perfil
+</button>
 
             {{-- Notificaciones --}}
             <div class="notificaciones-wrapper" id="notificacionesWrapper">
@@ -1094,22 +1094,30 @@
                 </div>
 
                 <div class="text-center mb-3">
-@if($profesor->foto)
-    <img
-        src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profesor->foto) }}"
-        alt="Foto de {{ $profesor->nombre }}"
-        class="profile-avatar profile-avatar-compact mb-2"
-        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="d-flex justify-content-center align-items-center mb-2">
 
-    <div class="profile-placeholder profile-placeholder-compact mx-auto mb-2"
-         style="display:none;">
-        <i class="bi bi-person"></i>
-    </div>
-@else
-    <div class="profile-placeholder profile-placeholder-compact mx-auto mb-2">
-        <i class="bi bi-person"></i>
-    </div>
-@endif
+                        @if($profesor->foto)
+
+                            <img
+                                src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profesor->foto) }}"
+                                alt="Foto de {{ $profesor->nombre }}"
+                                class="profile-avatar profile-avatar-compact"
+                                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+
+                            <div class="profile-placeholder profile-placeholder-compact"
+                                style="display:none;">
+                                <i class="bi bi-person"></i>
+                            </div>
+
+                        @else
+
+                            <div class="profile-placeholder profile-placeholder-compact">
+                                <i class="bi bi-person"></i>
+                            </div>
+
+                        @endif
+
+                    </div>
 
                     <h5 class="fw-bold mb-1">{{ $profesor->nombre }}</h5>
 
@@ -1117,16 +1125,12 @@
                         {{ $profesor->departamento ?: 'Departamento No Asignado' }}
                     </p>
 
-                    <span class="badge rounded-pill px-3 py-2
-                        {{ strtolower($profesor->estatus ?? '') === 'activo'
-                            ? 'bg-success-subtle text-success'
-                            : 'bg-secondary-subtle text-secondary' }}">
+                    <span class="badge rounded-pill px-3 py-2 bg-success-subtle text-success">
                         <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
-                        {{ $profesor->estatus ?: 'Sin estatus' }}
+                        {{ $profesor->estatus_automatico ?? 'Sin información' }}
                     </span>
                 </div>
 
-                <hr class="border-light">
 
                 <div class="info-row">
                     <div class="info-icon">
@@ -1150,13 +1154,13 @@
                     </div>
                 </div>
 
-                <button type="button"
-                        class="btn btn-uni rounded-pill w-100 py-2 mt-2"
-                        data-bs-toggle="modal"
-                        data-bs-target="#editarProfesorModal">
-                    <i class="bi bi-pencil me-2"></i>
-                    Actualizar Información
-                </button>
+<button type="button"
+        class="btn btn-uni rounded-pill w-100 py-2 mt-2"
+        data-bs-toggle="modal"
+        data-bs-target="#editarPerfilModal">
+    <i class="bi bi-pencil me-2"></i>
+    Actualizar Información
+</button>
 
             </div>
 
@@ -1206,51 +1210,57 @@
 
         {{-- Columna derecha: jornada y horarios --}}
         <div class="col-lg-8 d-flex flex-column">
-                {{-- Mi Jornada Laboral --}}
-                <div class="custom-card p-4 mb-4">
 
-                        <div class="d-flex align-items-center gap-3 mb-4">
-                            <div class="stat-icon">
-                                <i class="bi bi-calendar2-check"></i>
-                            </div>
-                            <div>
-                                <h2 class="section-title mb-1">Mi Jornada Laboral</h2>
-                                <p class="text-secondary small mb-0">
-                                    Consulta tus horarios registrados de trabajo
-                                </p>
-                            </div>
-                        </div>
+{{-- Mi Jornada Laboral --}}
+<div class="row g-3 mb-4">
 
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <div class="p-3 rounded-4" style="background:#f5f7f0">
-                                    <div class="muted-label mb-2">
-                                        <i class="bi bi-sunrise me-1"></i> Hora de entrada
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-clock text-success fs-4"></i>
-                                        <span class="fs-2 fw-bold">
-                                            {{ $profesor->entrada?->format('H:i') ?? '--:--' }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+    {{-- Hora de entrada --}}
+    <div class="col-12 col-md-6">
+        <div class="custom-card p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon">
+                    <i class="bi bi-sunrise"></i>
+                </div>
 
-                            <div class="col-12">
-                                <div class="p-3 rounded-4" style="background:#f5f7f0">
-                                    <div class="muted-label mb-2">
-                                        <i class="bi bi-sunset me-1"></i> Hora de salida
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-clock-history text-success fs-4"></i>
-                                        <span class="fs-2 fw-bold">
-                                            {{ $profesor->salida?->format('H:i') ?? '--:--' }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                <div class="min-w-0">
+                    <div class="muted-label">Hora Entrada</div>
+
+                    <div class="fw-bold">
+                        {{ $profesor->entrada ? substr((string) $profesor->entrada, 0, 5) : '--:--' }}
                     </div>
+
+                    <small class="text-secondary">
+                        Inicio Jornada Laboral
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Hora de salida --}}
+    <div class="col-12 col-md-6">
+        <div class="custom-card p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon">
+                    <i class="bi bi-sunset"></i>
+                </div>
+
+                <div class="min-w-0">
+                    <div class="muted-label">Hora Salida</div>
+
+                    <div class="fw-bold">
+                        {{ $profesor->salida ? substr((string) $profesor->salida, 0, 5) : '--:--' }}
+                    </div>
+
+                    <small class="text-secondary">
+                        Fin Jornada Laboral
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
 
             {{-- Mis Horarios y Grupos --}}
             <div class="custom-card p-4">
@@ -1269,10 +1279,13 @@
                             {{ $profesor->horarios->count() === 1 ? 'Horario' : 'Horarios' }}
                         </span>
 
-                        <button type="button" class="btn btn-uni rounded-pill px-3"
-                                data-bs-toggle="modal" data-bs-target="#editarProfesorModal">
-                            Editar Horarios
-                        </button>
+<button type="button"
+        class="btn btn-uni rounded-pill px-3"
+        data-bs-toggle="modal"
+        data-bs-target="#editarHorariosModal">
+    <i class="bi bi-calendar-week me-1"></i>
+    Editar Horarios
+</button>
                     </div>
                 </div>
 
@@ -1292,12 +1305,12 @@
                                     <div class="horario-compacto-detalle">
                                         <span>
                                             <i class="bi bi-people me-1"></i>
-                                            Grupo: {{ $horario->grupo ?: 'Sin asignar' }}
+                                            Grupo: {{ $horario->grupo ?: 'Sin Asignar' }}
                                         </span>
                                         <span>
                                             <i class="bi bi-geo-alt me-1"></i>
                                             {{ $horario->edificio ?: 'Sin edificio' }}
-                                            · Aula {{ $horario->aula ?: 'Sin asignar' }}
+                                            · Aula {{ $horario->aula ?: 'Sin Asignar' }}
                                         </span>
                                         <span>
                                             <i class="bi bi-calendar3 me-1"></i>
@@ -1331,23 +1344,159 @@
     </div>
 </div>
 
+
+{{-- ESTILOS DEL MODAL DE PERFIL --}}
+<style>
+    #editarPerfilModal .modal-dialog {
+        max-width: 1050px;
+        margin: 1rem auto;
+    }
+
+    #editarPerfilModal .modal-content {
+        border: none;
+        border-radius: 18px;
+        overflow: hidden;
+        max-height: calc(100vh - 2rem);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+    }
+
+    #editarPerfilModal .modal-header-uni {
+        background: #6f7e49;
+        color: white;
+        padding: 18px 28px;
+    }
+
+    #editarPerfilModal .modal-body {
+        padding: 22px 28px !important;
+        overflow-y: auto;
+    }
+
+    #editarPerfilModal .modal-footer {
+        padding: 14px 28px;
+        background: #f8f9f6;
+        border-top: 1px solid #e9ece5;
+    }
+
+    #editarPerfilModal .seccion-perfil {
+        background: #f8f9f6;
+        border: 1px solid #e9ece5;
+        border-radius: 14px;
+        padding: 20px;
+        height: 100%;
+    }
+
+    #editarPerfilModal .titulo-seccion {
+        color: #53643b;
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    #editarPerfilModal .form-label {
+        font-size: 13px;
+        margin-bottom: 6px;
+        color: #42483c;
+    }
+
+    #editarPerfilModal .form-control {
+        min-height: 40px;
+        font-size: 13px;
+        border-color: #dfe3d9;
+    }
+
+    #editarPerfilModal .form-control:focus {
+        border-color: #87966a;
+        box-shadow: 0 0 0 .2rem rgba(111, 126, 73, .12);
+    }
+
+    #editarPerfilModal .foto-perfil-preview {
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,.12);
+        flex-shrink: 0;
+    }
+
+    #editarPerfilModal .foto-perfil-vacia {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: #e8ecdf;
+        color: #6f7e49;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 27px;
+        flex-shrink: 0;
+    }
+
+    #editarPerfilModal .bloque-jornada {
+        background: white;
+        border: 1px solid #e4e8dd;
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    #editarPerfilModal .texto-ayuda {
+        font-size: 12px;
+        color: #777f70;
+        margin-top: 12px;
+        line-height: 1.5;
+    }
+
+    @media (max-width: 767px) {
+        #editarPerfilModal .modal-dialog {
+            margin: .5rem;
+        }
+
+        #editarPerfilModal .modal-content {
+            max-height: calc(100vh - 1rem);
+        }
+
+        #editarPerfilModal .modal-header-uni {
+            padding: 16px 18px;
+        }
+
+        #editarPerfilModal .modal-body {
+            padding: 16px !important;
+        }
+
+        #editarPerfilModal .seccion-perfil {
+            padding: 16px;
+        }
+
+        #editarPerfilModal .modal-footer {
+            padding: 12px 16px;
+        }
+    }
+</style>
+
+
 {{-- MODAL PARA EDITAR EL PERFIL --}}
 <div class="modal fade teacher-dashboard"
-     id="editarProfesorModal"
+     id="editarPerfilModal"
      tabindex="-1"
-     aria-labelledby="editarProfesorModalLabel"
+     aria-labelledby="editarPerfilModalLabel"
      aria-hidden="true">
 
-    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content">
 
+            {{-- ENCABEZADO --}}
             <div class="modal-header-uni d-flex justify-content-between align-items-center">
+
                 <div>
-                    <h4 class="eyebrow mb-1" id="editarProfesorModalLabel">
+                    <h4 class="eyebrow mb-1" id="editarPerfilModalLabel">
                         Editar Mi Perfil
                     </h4>
+
                     <p class="text-white-800 small mb-0">
-                        Actualiza tus Datos Personales
+                        Actualiza tus datos personales y jornada laboral
                     </p>
                 </div>
 
@@ -1358,180 +1507,317 @@
             </div>
 
 
-<form method="POST"
-      action="{{ route('profesor.perfil.actualizar') }}"
-      enctype="multipart/form-data">
-    @csrf
-    @method('PATCH')
+            <form method="POST"
+                  action="{{ route('profesor.perfil.actualizar') }}"
+                  enctype="multipart/form-data">
 
-    {{-- Confirma que el formulario incluye la lista de horarios --}}
-    <input type="hidden" name="horarios_present" value="1">
+                @csrf
+                @method('PATCH')
 
+                <input type="hidden" name="formulario" value="perfil">
+
+
+                {{-- CONTENIDO --}}
+                <div class="modal-body">
+
+                    <div class="row g-3">
+
+                        {{-- COLUMNA IZQUIERDA: INFORMACIÓN PERSONAL --}}
+                        <div class="col-12 col-md-7">
+
+                            <div class="seccion-perfil">
+
+                                <h5 class="titulo-seccion">
+                                    <i class="bi bi-person-circle"></i>
+                                    Información personal
+                                </h5>
+
+
+                                {{-- FOTO --}}
+                                <div class="d-flex align-items-center gap-3 mb-3">
+
+                                    @if($profesor->foto)
+                                        <img
+                                            src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profesor->foto) }}"
+                                            alt="Foto de perfil"
+                                            class="foto-perfil-preview"
+                                            onerror="this.style.display='none';">
+                                    @else
+                                        <div class="foto-perfil-vacia">
+                                            <i class="bi bi-person"></i>
+                                        </div>
+                                    @endif
+
+                                    <div class="flex-grow-1 min-w-0">
+
+                                        <label for="foto" class="form-label fw-semibold">
+                                            Fotografía de perfil
+                                        </label>
+
+                                        <input type="file"
+                                               id="foto"
+                                               name="foto"
+                                               class="form-control rounded-3"
+                                               accept="image/jpeg,image/png,image/webp">
+
+                                        <small class="text-secondary" style="font-size:11px;">
+                                            JPG, PNG o WEBP. Máximo 2 MB.
+                                        </small>
+
+                                    </div>
+                                </div>
+
+
+                                <div class="row g-3">
+
+                                    {{-- NOMBRE --}}
+                                    <div class="col-12">
+                                        <label for="nombre" class="form-label fw-semibold">
+                                            Nombre completo
+                                        </label>
+
+                                        <input type="text"
+                                               id="nombre"
+                                               name="nombre"
+                                               class="form-control rounded-3"
+                                               value="{{ old('nombre', $profesor->nombre) }}"
+                                               maxlength="255"
+                                               required>
+                                    </div>
+
+
+                                    {{-- CORREO --}}
+                                    <div class="col-12">
+                                        <label for="email" class="form-label fw-semibold">
+                                            Correo electrónico
+                                        </label>
+
+                                        <input type="email"
+                                               id="email"
+                                               name="email"
+                                               class="form-control rounded-3"
+                                               value="{{ old('email', $profesor->email) }}"
+                                               maxlength="255"
+                                               required>
+                                    </div>
+
+
+                                    {{-- DEPARTAMENTO --}}
+                                    <div class="col-md-6">
+                                        <label for="departamento" class="form-label fw-semibold">
+                                            Departamento
+                                        </label>
+
+                                        <input type="text"
+                                               id="departamento"
+                                               name="departamento"
+                                               class="form-control rounded-3"
+                                               value="{{ old('departamento', $profesor->departamento) }}"
+                                               maxlength="255">
+                                    </div>
+
+
+                                    {{-- ESTATUS --}}
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">
+                                            Estatus laboral
+                                        </label>
+
+                                        <input type="text"
+                                               class="form-control rounded-3 bg-white"
+                                               value="{{ $profesor->estatus_automatico }}"
+                                               readonly>
+                                    </div>
+
+
+                                    {{-- UBICACIÓN --}}
+                                    <div class="col-12">
+                                        <label for="ubicacion" class="form-label fw-semibold">
+                                            Ubicación
+                                        </label>
+
+                                        <input type="text"
+                                               id="ubicacion"
+                                               name="ubicacion"
+                                               class="form-control rounded-3"
+                                               value="{{ old('ubicacion', $profesor->ubicacion) }}"
+                                               maxlength="255">
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        </div>
+
+
+                        {{-- COLUMNA DERECHA: JORNADA LABORAL --}}
+                        <div class="col-12 col-md-5">
+
+                            <div class="seccion-perfil">
+
+                                <h5 class="titulo-seccion">
+                                    <i class="bi bi-clock-history"></i>
+                                    Jornada laboral
+                                </h5>
+
+                                <p class="text-secondary small mb-3">
+                                    Define el horario en el que realizas tus actividades
+                                    dentro de la universidad.
+                                </p>
+
+
+                                <div class="bloque-jornada">
+
+                                    {{-- ENTRADA --}}
+                                    <div class="mb-4">
+
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <i class="bi bi-sunrise text-success fs-5"></i>
+
+                                            <label for="entrada" class="form-label fw-semibold mb-0">
+                                                Hora de entrada
+                                            </label>
+                                        </div>
+
+                                        <input type="time"
+                                               id="entrada"
+                                               name="entrada"
+                                               class="form-control rounded-3"
+                                               value="{{ old('entrada', $profesor->entrada ? substr((string) $profesor->entrada, 0, 5) : '') }}">
+
+                                    </div>
+
+
+                                    <hr class="my-3">
+
+
+                                    {{-- SALIDA --}}
+                                    <div>
+
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <i class="bi bi-sunset text-danger fs-5"></i>
+
+                                            <label for="salida" class="form-label fw-semibold mb-0">
+                                                Hora de salida
+                                            </label>
+                                        </div>
+
+                                        <input type="time"
+                                               id="salida"
+                                               name="salida"
+                                               class="form-control rounded-3"
+                                               value="{{ old('salida', $profesor->salida ? substr((string) $profesor->salida, 0, 5) : '') }}">
+
+                                    </div>
+
+                                </div>
+
+
+                                {{-- INFORMACIÓN DEL ESTATUS --}}
+                                <div class="mt-3 p-3 rounded-3"
+                                     style="background:#eef1e8;">
+
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <i class="bi bi-info-circle text-success"></i>
+
+                                        <strong class="small">
+                                            Estatus automático
+                                        </strong>
+                                    </div>
+
+                                    <p class="texto-ayuda mb-0">
+                                        Tu estatus laboral se calcula automáticamente
+                                        de acuerdo con tu jornada y las clases
+                                        registradas en tu horario.
+                                    </p>
+
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+
+                {{-- BOTONES --}}
+                <div class="modal-footer d-flex justify-content-between">
+
+                    <small class="text-secondary d-none d-sm-block">
+                        <i class="bi bi-shield-check me-1"></i>
+                        Tus datos se actualizarán al guardar.
+                    </small>
+
+                    <div class="d-flex gap-2 ms-auto">
+
+                        <button type="button"
+                                class="btn btn-cancelar rounded-pill px-4"
+                                data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-uni rounded-pill px-4">
+                            <i class="bi bi-check-lg me-1"></i>
+                            Guardar cambios
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+{{-- MODAL PARA EDITAR HORARIOS --}}
+<div class="modal fade teacher-dashboard"
+     id="editarHorariosModal"
+     tabindex="-1"
+     aria-labelledby="editarHorariosModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header-uni d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="eyebrow mb-1" id="editarHorariosModalLabel">
+                        Editar Horarios y Grupos
+                    </h4>
+
+                    <p class="text-white-800 small mb-0">
+                        Organiza tus materias, grupos y espacios asignados
+                    </p>
+                </div>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
+            </div>
+
+            <form method="POST"
+                  action="{{ route('profesor.horarios.actualizar') }}">
+
+                @csrf
+                @method('PATCH')
+
+                <input type="hidden" name="horarios_present" value="1">
+                <input type="hidden" name="formulario" value="horarios">
 
                 <div class="modal-body p-4">
 
-                    {{-- DATOS PERSONALES --}}
-                    <h5 class="fw-bold mb-3">
-                        <i class="bi bi-person-circle me-2 text-success"></i>
-                        Información Personal
-                    </h5>
-
-                    <div class="row g-3">
-
-                        <div class="col-md-6">
-                            <label for="nombre" class="form-label fw-semibold">
-                                Nombre Completo
-                            </label>
-                            <input type="text"
-                                   id="nombre"
-                                   name="nombre"
-                                   class="form-control rounded-3"
-                                   value="{{ old('nombre', $profesor->nombre) }}"
-                                   maxlength="255"
-                                   >
-                        </div>
-
-                        <div class="col-md-6">
-                            <label for="email" class="form-label fw-semibold">
-                                Correo Electrónico
-                            </label>
-                            <input type="email"
-                                   id="email"
-                                   name="email"
-                                   class="form-control rounded-3"
-                                   value="{{ old('email', $profesor->email) }}"
-                                   maxlength="255"
-                                   >
-                        </div>
-
-                        <div class="col-md-6">
-                            <label for="departamento" class="form-label fw-semibold">
-                                Departamento
-                            </label>
-                            <input type="text"
-                                   id="departamento"
-                                   name="departamento"
-                                   class="form-control rounded-3"
-                                   value="{{ old('departamento', $profesor->departamento) }}"
-                                   maxlength="255">
-                        </div>
-
-<div class="col-md-6">
-    <label for="estatus" class="form-label fw-semibold">
-        Estatus
-    </label>
-
-    <select id="estatus"
-            name="estatus"
-            class="form-select rounded-3"
-            >
-
-        <option value=""
-            disabled
-            {{ old('estatus', $profesor->estatus) ? '' : 'selected' }}>
-            Selecciona un estatus
-        </option>
-
-        @foreach([
-            'En Clase',
-            'Libre',
-            'Horario de Comida',
-            'Ya No Tarda en Llegar',
-            'Fin Jornada',
-            'Está Cerca',
-            'Ocupado',
-        ] as $opcion)
-            <option value="{{ $opcion }}"
-                {{ old('estatus', $profesor->estatus) === $opcion ? 'selected' : '' }}>
-                {{ $opcion }}
-            </option>
-        @endforeach
-    </select>
-</div>
-
-                        <div class="col-12">
-                            <label for="ubicacion" class="form-label fw-semibold">
-                                Ubicación
-                            </label>
-                            <input type="text"
-                                   id="ubicacion"
-                                   name="ubicacion"
-                                   class="form-control rounded-3"
-                                   value="{{ old('ubicacion', $profesor->ubicacion) }}"
-                                   maxlength="255">
-                        </div>
-
-                        <div class="col-12">
-                            <label for="foto" class="form-label fw-semibold">
-                                Foto de Perfil
-                            </label>
-
-@if($profesor->foto)
-    <div class="mb-3">
-        <img
-            src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profesor->foto) }}"
-            alt="Foto actual de {{ $profesor->nombre }}"
-            class="rounded-circle"
-            style="width:80px;height:80px;object-fit:cover"
-            onerror="this.style.display='none';">
-    </div>
-@endif
-
-                            <input type="file"
-                                   id="foto"
-                                   name="foto"
-                                   class="form-control rounded-3"
-                                   accept="image/jpeg,image/png,image/webp">
-
-                            <small class="text-secondary">
-                                Formatos JPG, PNG o WEBP. Máximo 2 MB.
-                                Deja el campo vacío para conservar tu foto actual.
-                            </small>
-                        </div>
-                    </div>
-
-                    <hr class="my-4">
-
-                    {{-- JORNADA LABORAL --}}
-                    <h5 class="fw-bold mb-3">
-                        <i class="bi bi-clock-history me-2 text-success"></i>
-                        Jornada laboral
-                    </h5>
-
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label for="entrada" class="form-label fw-semibold">
-                                Hora de Entrada
-                            </label>
-                            <input type="time"
-                                   id="entrada"
-                                   name="entrada"
-                                   class="form-control rounded-3"
-                                   value="{{ old('entrada', $profesor->entrada ? \Illuminate\Support\Carbon::parse($profesor->entrada)->format('H:i') : '') }}">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label for="salida" class="form-label fw-semibold">
-                                Hora de Salida
-                            </label>
-                            <input type="time"
-                                   id="salida"
-                                   name="salida"
-                                   class="form-control rounded-3"
-                                   value="{{ old('salida', $profesor->salida ? \Illuminate\Support\Carbon::parse($profesor->salida)->format('H:i') : '') }}">
-                        </div>
-                    </div>
-
-                    <hr class="my-4">
-
-                    {{-- HORARIOS Y GRUPOS --}}
-                    <div class="d-flex flex-wrap justify-content-between
-                                align-items-center gap-2 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
                             <h5 class="fw-bold mb-1">
                                 <i class="bi bi-calendar-week me-2 text-success"></i>
                                 Mis Horarios y Grupos
                             </h5>
+
                             <p class="text-secondary small mb-0">
                                 Modifica los existentes o agrega una nueva materia.
                             </p>
@@ -1546,76 +1832,85 @@
                     </div>
 
                     <div id="listaHorarios">
+
                         @foreach(old('horarios', $profesor->horarios) as $i => $horario)
+
                             <div class="border rounded-4 p-3 mb-3 horario-form">
+
                                 <input type="hidden"
                                        name="horarios[{{ $i }}][id]"
                                        value="{{ old("horarios.$i.id", data_get($horario, 'id')) }}">
 
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <strong>Horario <span class="numero-horario">{{ $i + 1 }}</span></strong>
+                                    <strong>
+                                        Horario
+                                        <span class="numero-horario">{{ $i + 1 }}</span>
+                                    </strong>
 
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
-                                        <i class="bi bi-trash me-1"></i> Quitar
+                                        <i class="bi bi-trash me-1"></i>
+                                        Quitar
                                     </button>
                                 </div>
 
                                 <div class="row g-3">
+
                                     <div class="col-md-6">
                                         <label class="form-label">Materia</label>
+
                                         <input type="text"
                                                name="horarios[{{ $i }}][materia]"
                                                class="form-control"
                                                value="{{ old("horarios.$i.materia", data_get($horario, 'materia')) }}"
                                                maxlength="255"
-                                               >
+                                               required>
                                     </div>
 
-<div class="col-md-6">
-    <label class="form-label">Día</label>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Día</label>
 
-    <select name="horarios[{{ $i }}][dia]"
-            class="form-select"
-            required>
+                                        <select name="horarios[{{ $i }}][dia]"
+                                                class="form-select"
+                                                required>
 
-        <option value="">Selecciona un día</option>
+                                            <option value="">Selecciona un día</option>
 
-        @foreach([
-            'Lunes',
-            'Martes',
-            'Miércoles',
-            'Jueves',
-            'Viernes',
-            'Sábado'
-        ] as $dia)
+                                            @foreach([
+                                                'Lunes',
+                                                'Martes',
+                                                'Miércoles',
+                                                'Jueves',
+                                                'Viernes',
+                                                'Sábado'
+                                            ] as $dia)
 
-            <option value="{{ $dia }}"
-                {{ old("horarios.$i.dia", data_get($horario, 'dia')) === $dia ? 'selected' : '' }}>
-                {{ $dia }}
-            </option>
+                                                <option value="{{ $dia }}"
+                                                    {{ old("horarios.$i.dia", data_get($horario, 'dia')) === $dia ? 'selected' : '' }}>
+                                                    {{ $dia }}
+                                                </option>
 
-        @endforeach
+                                            @endforeach
 
-    </select>
-</div>
+                                        </select>
+                                    </div>
 
                                     <div class="col-md-6">
                                         <label class="form-label">Grupo</label>
-                                        <input
-                                            type="text"
-                                            name="horarios[{{ $i }}][grupo]"
-                                            class="form-control"
-                                            value="{{ old("horarios.$i.grupo", data_get($horario, 'grupo')) }}"
-                                            maxlength="100"
-                                            placeholder="Ej. 10D, 3A, 5B"
-                                            pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                            title="Ingresa letras y números, por ejemplo: 10D"
-                                        >
+
+                                        <input type="text"
+                                               name="horarios[{{ $i }}][grupo]"
+                                               class="form-control"
+                                               value="{{ old("horarios.$i.grupo", data_get($horario, 'grupo')) }}"
+                                               maxlength="100"
+                                               placeholder="Ej. 10D, 3A, 5B"
+                                               pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                               title="Ingresa letras y números, por ejemplo: 10D">
                                     </div>
 
                                     <div class="col-md-6">
                                         <label class="form-label">Edificio</label>
+
                                         <input type="text"
                                                name="horarios[{{ $i }}][edificio]"
                                                class="form-control"
@@ -1625,6 +1920,7 @@
 
                                     <div class="col-md-4">
                                         <label class="form-label">Aula</label>
+
                                         <input type="text"
                                                name="horarios[{{ $i }}][aula]"
                                                class="form-control"
@@ -1634,56 +1930,215 @@
 
                                     <div class="col-md-4">
                                         <label class="form-label">Hora Inicio</label>
+
                                         <input type="time"
                                                name="horarios[{{ $i }}][hora_inicio]"
                                                class="form-control"
                                                value="{{ old("horarios.$i.hora_inicio", data_get($horario, 'hora_inicio') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_inicio'))->format('H:i') : '') }}"
-                                               >
+                                               required>
                                     </div>
 
                                     <div class="col-md-4">
                                         <label class="form-label">Hora Fin</label>
+
                                         <input type="time"
                                                name="horarios[{{ $i }}][hora_fin]"
                                                class="form-control"
                                                value="{{ old("horarios.$i.hora_fin", data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '') }}"
-                                               >
+                                               required>
                                     </div>
+
                                 </div>
                             </div>
+
                         @endforeach
+
                     </div>
 
                     <div id="sinHorarios"
                          class="alert alert-light border text-secondary small"
                          style="{{ count(old('horarios', $profesor->horarios)) ? 'display:none' : '' }}">
+
                         No hay horarios. Puedes agregar uno con el botón anterior.
                     </div>
 
                     <div class="alert alert-light border rounded-3 mt-4 mb-0 small">
                         <i class="bi bi-info-circle text-success me-2"></i>
+
                         Los cambios se aplicarán al guardar. Si quitas un horario
                         existente, se eliminará de tus asignaciones.
                     </div>
 
                 </div>
 
-<div class="modal-footer">
-    <button type="button"
-            class="btn btn-cancelar rounded-pill px-4"
-            data-bs-dismiss="modal">
-            Cancelar
-    </button>
+                <div class="modal-footer">
 
-    <button type="submit"
-            class="btn btn-uni rounded-pill px-4">
-            Actualizar Información
-    </button>
-</div>
+                    <button type="button"
+                            class="btn btn-cancelar rounded-pill px-4"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-uni rounded-pill px-4">
+                        <i class="bi bi-check-lg me-1"></i>
+                        Guardar Horarios
+                    </button>
+
+                </div>
+
             </form>
+
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const lista = document.getElementById('listaHorarios');
+    const botonAgregar = document.getElementById('agregarHorario');
+    const sinHorarios = document.getElementById('sinHorarios');
+
+    if (!lista || !botonAgregar || !sinHorarios) {
+        return;
+    }
+
+    let siguienteIndice = {{ count(old('horarios', $profesor->horarios)) }};
+
+    function actualizarHorarios() {
+        const tarjetas = lista.querySelectorAll('.horario-form');
+
+        tarjetas.forEach((tarjeta, indice) => {
+            tarjeta.querySelector('.numero-horario').textContent = indice + 1;
+        });
+
+        sinHorarios.style.display = tarjetas.length ? 'none' : 'block';
+    }
+
+    botonAgregar.addEventListener('click', function () {
+
+        const i = siguienteIndice++;
+
+        const tarjeta = document.createElement('div');
+
+        tarjeta.className = 'border rounded-4 p-3 mb-3 horario-form';
+
+        tarjeta.innerHTML = `
+            <input type="hidden" name="horarios[${i}][id]" value="">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <strong>
+                    Horario <span class="numero-horario"></span>
+                </strong>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
+                    <i class="bi bi-trash me-1"></i>
+                    Quitar
+                </button>
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">Materia</label>
+
+                    <input type="text"
+                           name="horarios[${i}][materia]"
+                           class="form-control"
+                           maxlength="255"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Día</label>
+
+                    <select name="horarios[${i}][dia]"
+                            class="form-select"
+                            required>
+
+                        <option value="">Selecciona un día</option>
+                        <option value="Lunes">Lunes</option>
+                        <option value="Martes">Martes</option>
+                        <option value="Miércoles">Miércoles</option>
+                        <option value="Jueves">Jueves</option>
+                        <option value="Viernes">Viernes</option>
+                        <option value="Sábado">Sábado</option>
+
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Grupo</label>
+
+                    <input type="text"
+                           name="horarios[${i}][grupo]"
+                           class="form-control"
+                           maxlength="100"
+                           placeholder="Ej. 10D, 3A, 5B"
+                           pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                           title="Ingresa letras y números, por ejemplo: 10D">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Edificio</label>
+
+                    <input type="text"
+                           name="horarios[${i}][edificio]"
+                           class="form-control"
+                           maxlength="100">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Aula</label>
+
+                    <input type="text"
+                           name="horarios[${i}][aula]"
+                           class="form-control"
+                           maxlength="100">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Hora Inicio</label>
+
+                    <input type="time"
+                           name="horarios[${i}][hora_inicio]"
+                           class="form-control"
+                           required>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Hora Fin</label>
+
+                    <input type="time"
+                           name="horarios[${i}][hora_fin]"
+                           class="form-control"
+                           required>
+                </div>
+
+            </div>
+        `;
+
+        lista.appendChild(tarjeta);
+
+        actualizarHorarios();
+    });
+
+    lista.addEventListener('click', function (evento) {
+
+        const boton = evento.target.closest('.quitar-horario');
+
+        if (boton) {
+            boton.closest('.horario-form').remove();
+
+            actualizarHorarios();
+        }
+    });
+
+    actualizarHorarios();
+});
+</script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
