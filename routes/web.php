@@ -4,13 +4,35 @@ use App\Http\Controllers\ProfesorController;
 use App\Http\Controllers\ProfesorPanelController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
-
+use App\Http\Controllers\GeolocalizacionProfesorController;
 Route::get('/', function () {
     return redirect()->route('login');
 })->name('inicio.publico');
 
 Route::middleware('auth')->group(function () {
+    // Geolocalización del profesor
+    Route::prefix('profesor/ubicacion')
+        ->middleware('role:profesor')
+        ->name('profesor.ubicacion.')
+        ->controller(GeolocalizacionProfesorController::class)
+        ->group(function () {
 
+            // Activar seguimiento GPS
+            Route::post('/activar', 'activar')
+                ->name('activar');
+
+            // Actualizar coordenadas
+            Route::post('/actualizar', 'actualizar')
+                ->name('actualizar');
+
+            // Detener seguimiento GPS
+            Route::post('/detener', 'detener')
+                ->name('detener');
+
+            // Consultar estado de ubicación
+            Route::get('/estado', 'estado')
+                ->name('estado');
+        });
     // Redirige a la pantalla correspondiente según el rol.
     Route::get('/dashboard', function () {
         $usuario = Auth::user();

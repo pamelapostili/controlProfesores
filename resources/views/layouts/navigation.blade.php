@@ -14,7 +14,8 @@
                         class="h-14 w-14 object-contain"> --}}
 
                     <div class="flex flex-col">
-                        <span class="text-white font-bold text-lg leading-tight">
+                        <span class="text-white text-lg leading-tight"
+                            style="font-weight: 700; letter-spacing: -0.4px;">
                             Universidad Tecnológica de Puebla
                         </span>
                         {{-- <span class="text-gray-200 text-xs">

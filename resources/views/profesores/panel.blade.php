@@ -4,6 +4,8 @@
 
 @section('content')
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
 <style>
 /* Contenedor de las notificaciones */
 #notificacionesWrapper {
@@ -599,6 +601,25 @@
         box-shadow: 0 0 0 2px #dfe5d3;
     }
 
+    .teacher-dashboard .profile-avatar-compact {
+        width: 78px;
+        height: 78px;
+    }
+
+    .teacher-dashboard .profile-placeholder.profile-placeholder-compact {
+        width: 78px;
+        height: 78px;
+        font-size: 2.2rem;
+    }
+
+    .teacher-dashboard .profile-card-compact .info-row {
+        margin-bottom: 10px;
+    }
+
+    .teacher-dashboard .profile-location-card {
+        min-height: 0;
+    }
+
     .teacher-dashboard .profile-placeholder {
         width: 108px;
         height: 108px;
@@ -1061,39 +1082,39 @@
 
 </div>
 
-    <div class="row g-4">
+    <div class="row g-4 align-items-stretch">
 
-        {{-- Perfil --}}
-        <div class="col-lg-4">
-            <div class="custom-card p-4 h-100">
+        {{-- Columna izquierda: perfil compacto y ubicación --}}
+        <div class="col-lg-4 d-flex flex-column">
+            <div class="custom-card p-3 profile-card-compact mb-3">
 
-                <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
                     <h2 class="section-title mb-0">Mi Perfil</h2>
                     <i class="bi bi-person-badge fs-4 text-secondary"></i>
                 </div>
 
-                <div class="text-center mb-4">
+                <div class="text-center mb-3">
 @if($profesor->foto)
     <img
         src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profesor->foto) }}"
         alt="Foto de {{ $profesor->nombre }}"
-        class="profile-avatar mb-3"
+        class="profile-avatar profile-avatar-compact mb-2"
         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
 
-    <div class="profile-placeholder mx-auto mb-3"
+    <div class="profile-placeholder profile-placeholder-compact mx-auto mb-2"
          style="display:none;">
         <i class="bi bi-person"></i>
     </div>
 @else
-    <div class="profile-placeholder mx-auto mb-3">
+    <div class="profile-placeholder profile-placeholder-compact mx-auto mb-2">
         <i class="bi bi-person"></i>
     </div>
 @endif
 
-                    <h4 class="fw-bold mb-1">{{ $profesor->nombre }}</h4>
+                    <h5 class="fw-bold mb-1">{{ $profesor->nombre }}</h5>
 
-                    <p class="text-secondary mb-3">
-                        {{ $profesor->departamento ?: 'Departamento no asignado' }}
+                    <p class="text-secondary small mb-2">
+                        {{ $profesor->departamento ?: 'Departamento No Asignado' }}
                     </p>
 
                     <span class="badge rounded-pill px-3 py-2
@@ -1130,7 +1151,7 @@
                 </div>
 
                 <button type="button"
-                        class="btn btn-uni rounded-pill w-100 py-2 mt-3"
+                        class="btn btn-uni rounded-pill w-100 py-2 mt-2"
                         data-bs-toggle="modal"
                         data-bs-target="#editarProfesorModal">
                     <i class="bi bi-pencil me-2"></i>
@@ -1138,132 +1159,174 @@
                 </button>
 
             </div>
+
+        <div class="custom-card p-3 flex-grow-1 d-flex flex-column profile-location-card">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div class="stat-icon" style="width:40px;height:40px;">
+                    <i class="bi bi-geo-alt-fill"></i>
+                </div>
+                <div>
+                    <h2 class="section-title mb-1">Mi Ubicación UTP</h2>
+                    <p class="text-secondary small mb-0">Comparte tu ubicación disponible para estudiantes y calcular tu cercanía</p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" id="btnActivarUbicacion" class="btn btn-uni rounded-pill px-3 btn-sm">
+                    <i class="bi bi-geo-alt me-1"></i> Activar
+                </button>
+                <button type="button" id="btnDetenerUbicacion" class="btn btn-outline-secondary rounded-pill px-3 btn-sm" disabled>
+                    <i class="bi bi-pause-circle me-1"></i> Detener
+                </button>
+            </div>
+
+            <div id="mapaProfesor" style="height:300px;width:100%;border-radius:16px;z-index:1;"></div>
+
+            <div class="row g-2 mt-2">
+                <div class="col-12">
+                    <div class="p-2 rounded-4 h-100" style="background:#f5f7f0">
+                        <div class="muted-label mb-1">Estado Ubicación</div>
+                        <strong id="estadoUbicacion" class="small">GPS Apagado</strong>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="p-2 rounded-4 h-100" style="background:#f5f7f0">
+                        <div class="muted-label mb-1">Distancia</div>
+                        <strong id="distanciaUTP" class="small">Sin Datos</strong>
+                    </div>
+                </div>
+            </div>
+
+            <small class="text-secondary d-block mt-auto pt-3">
+                <i class="bi bi-shield-lock me-1"></i>
+                Puedes detener tu seguimiento cuando quieras.
+            </small>
+        </div>
         </div>
 
-        {{-- Jornada y horarios --}}
-        <div class="col-lg-8">
+        {{-- Columna derecha: jornada y horarios --}}
+        <div class="col-lg-8 d-flex flex-column">
+                {{-- Mi Jornada Laboral --}}
+                <div class="custom-card p-4 mb-4">
 
-            <div class="custom-card p-4 mb-4">
-                <div class="d-flex align-items-center gap-3 mb-4">
-                    <div class="stat-icon">
-                        <i class="bi bi-calendar2-check"></i>
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <div class="stat-icon">
+                                <i class="bi bi-calendar2-check"></i>
+                            </div>
+                            <div>
+                                <h2 class="section-title mb-1">Mi Jornada Laboral</h2>
+                                <p class="text-secondary small mb-0">
+                                    Consulta tus horarios registrados de trabajo
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="p-3 rounded-4" style="background:#f5f7f0">
+                                    <div class="muted-label mb-2">
+                                        <i class="bi bi-sunrise me-1"></i> Hora de entrada
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-clock text-success fs-4"></i>
+                                        <span class="fs-2 fw-bold">
+                                            {{ $profesor->entrada?->format('H:i') ?? '--:--' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="p-3 rounded-4" style="background:#f5f7f0">
+                                    <div class="muted-label mb-2">
+                                        <i class="bi bi-sunset me-1"></i> Hora de salida
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-clock-history text-success fs-4"></i>
+                                        <span class="fs-2 fw-bold">
+                                            {{ $profesor->salida?->format('H:i') ?? '--:--' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+
+            {{-- Mis Horarios y Grupos --}}
+            <div class="custom-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                     <div>
-                        <h2 class="section-title mb-1">Mi Jornada Laboral</h2>
+                        <h2 class="section-title mb-1">Mis Horarios y Grupos</h2>
                         <p class="text-secondary small mb-0">
-                            Consulta tus horarios registrados de trabajo
+                            Consulta, modifica y organiza tus materias y espacios asignados.
                         </p>
                     </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="badge rounded-pill px-3 py-3"
+                              style="background:#edf2e5;color:#53663a">
+                            {{ $profesor->horarios->count() }}
+                            {{ $profesor->horarios->count() === 1 ? 'Horario' : 'Horarios' }}
+                        </span>
+
+                        <button type="button" class="btn btn-uni rounded-pill px-3"
+                                data-bs-toggle="modal" data-bs-target="#editarProfesorModal">
+                            Editar Horarios
+                        </button>
+                    </div>
                 </div>
 
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-4" style="background:#f5f7f0">
-                            <div class="muted-label mb-2">
-                                <i class="bi bi-sunrise me-1"></i> Hora Entrada
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="bi bi-clock text-success fs-4"></i>
-                                <span class="fs-2 fw-bold">
-                                    {{ $profesor->entrada?->format('H:i') ?? '--:--' }}
-                                </span>
+                <div class="row g-3 mt-1">
+                    @forelse($profesor->horarios as $horario)
+                        <div class="col-12 col-md-6">
+                            <div class="horario-compacto h-100">
+                                <div class="horario-compacto-icono">
+                                    <i class="bi bi-book"></i>
+                                </div>
+
+                                <div class="horario-compacto-info">
+                                    <div class="horario-compacto-titulo">
+                                        {{ $horario->materia }}
+                                    </div>
+
+                                    <div class="horario-compacto-detalle">
+                                        <span>
+                                            <i class="bi bi-people me-1"></i>
+                                            Grupo: {{ $horario->grupo ?: 'Sin asignar' }}
+                                        </span>
+                                        <span>
+                                            <i class="bi bi-geo-alt me-1"></i>
+                                            {{ $horario->edificio ?: 'Sin edificio' }}
+                                            · Aula {{ $horario->aula ?: 'Sin asignar' }}
+                                        </span>
+                                        <span>
+                                            <i class="bi bi-calendar3 me-1"></i>
+                                            {{ $horario->dia ?: 'Día no asignado' }}
+                                        </span>
+                                    </div>
+
+                                    <div class="horario-compacto-horas mt-2 d-inline-block">
+                                        <i class="bi bi-clock me-1"></i>
+                                        {{ \Illuminate\Support\Carbon::parse($horario->hora_inicio)->format('H:i') }}
+                                        – {{ \Illuminate\Support\Carbon::parse($horario->hora_fin)->format('H:i') }}
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-4" style="background:#f5f7f0">
-                            <div class="muted-label mb-2">
-                                <i class="bi bi-sunset me-1"></i> Hora Salida
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="bi bi-clock-history text-success fs-4"></i>
-                                <span class="fs-2 fw-bold">
-                                    {{ $profesor->salida?->format('H:i') ?? '--:--' }}
-                                </span>
+                    @empty
+                        <div class="col-12">
+                            <div class="empty-state mt-2">
+                                <i class="bi bi-calendar-x fs-2" style="color:#8b9873"></i>
+                                <p class="fw-bold mt-2 mb-1">Todavía no tienes horarios</p>
+                                <p class="text-secondary small mb-0">
+                                    Agrega una materia y su horario para comenzar.
+                                </p>
                             </div>
                         </div>
-                    </div>
+                    @endforelse
                 </div>
             </div>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-    <div>
-        <h2 class="section-title mb-1">Mis Horarios y Grupos</h2>
-        <p class="text-secondary small mb-0">
-            Consulta, modifica y organiza tus materias y espacios asignados.
-        </p>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <span class="badge rounded-pill px-3 py-3"
-              style="background:#edf2e5;color:#53663a">
-            {{ $profesor->horarios->count() }}
-            {{ $profesor->horarios->count() === 1 ? 'Horario' : 'Horarios' }}
-        </span>
-
-        <button type="button"
-                class="btn btn-uni rounded-pill px-3"
-                data-bs-toggle="modal"
-                data-bs-target="#editarProfesorModal">
-            Editar Horarios
-        </button>
-    </div>
-</div>
-
-<div class="row g-3 mt-1">
-    @forelse($profesor->horarios as $horario)
-        <div class="col-12 col-md-6">
-            <div class="horario-compacto h-100">
-                <div class="horario-compacto-icono">
-                    <i class="bi bi-book"></i>
-                </div>
-
-                <div class="horario-compacto-info">
-                    <div class="horario-compacto-titulo">
-                        {{ $horario->materia }}
-                    </div>
-
-                    <div class="horario-compacto-detalle">
-                        <span>
-                            <i class="bi bi-people me-1"></i>
-                            Grupo: {{ $horario->grupo ?: 'Sin asignar' }}
-                        </span>
-
-                        <span>
-                            <i class="bi bi-geo-alt me-1"></i>
-                            {{ $horario->edificio ?: 'Sin edificio' }}
-                            · Aula {{ $horario->aula ?: 'Sin asignar' }}
-                        </span>
-                        <span>
-                            <i class="bi bi-calendar3 me-1"></i>
-                            {{ $horario->dia ?: 'Día no asignado' }}
-                        </span>
-                    </div>
-
-                    <div class="horario-compacto-horas mt-2 d-inline-block">
-                        <i class="bi bi-clock me-1"></i>
-                        {{ \Illuminate\Support\Carbon::parse($horario->hora_inicio)->format('H:i') }}
-                        – {{ \Illuminate\Support\Carbon::parse($horario->hora_fin)->format('H:i') }}
-                    </div>
-                </div>
-            </div>
-        </div>
-    @empty
-        <div class="col-12">
-            <div class="empty-state mt-2">
-                <i class="bi bi-calendar-x fs-2" style="color:#8b9873"></i>
-                <p class="fw-bold mt-2 mb-1">Todavía no tienes horarios</p>
-                <p class="text-secondary small mb-0">
-                    Agrega una materia y su horario para comenzar.
-                </p>
-            </div>
-        </div>
-    @endforelse
-</div>
-
-
-            </div>
         </div>
     </div>
 </div>
@@ -1284,7 +1347,7 @@
                         Editar Mi Perfil
                     </h4>
                     <p class="text-white-800 small mb-0">
-                        Actualiza tus datos personales
+                        Actualiza tus Datos Personales
                     </p>
                 </div>
 
@@ -1614,7 +1677,7 @@
 
     <button type="submit"
             class="btn btn-uni rounded-pill px-4">
-            Actualizar información
+            Actualizar Información
     </button>
 </div>
             </form>
@@ -1828,6 +1891,191 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+});
+</script>
+
+
+{{-- Leaflet: mapa de ubicación del profesor --}}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const contenedorMapa = document.getElementById('mapaProfesor');
+    if (!contenedorMapa || typeof L === 'undefined') return;
+
+    const UTP = [19.058474, -98.151620];
+    const RADIO_MAXIMO = 1500;
+    const urlActivar = @json(route('profesor.ubicacion.activar'));
+    const urlActualizar = @json(route('profesor.ubicacion.actualizar'));
+    const urlDetener = @json(route('profesor.ubicacion.detener'));
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    const botonActivar = document.getElementById('btnActivarUbicacion');
+    const botonDetener = document.getElementById('btnDetenerUbicacion');
+    const estado = document.getElementById('estadoUbicacion');
+    const distancia = document.getElementById('distanciaUTP');
+
+    let seguimientoId = null;
+    let marcadorProfesor = null;
+    let ultimaActualizacion = 0;
+    let enviando = false;
+
+    const mapa = L.map('mapaProfesor').setView(UTP, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(mapa);
+
+    L.marker(UTP).addTo(mapa).bindPopup('<strong>Universidad Tecnológica de Puebla</strong>');
+    L.circle(UTP, {
+        radius: RADIO_MAXIMO,
+        color: '#6f7e49',
+        fillColor: '#9caf72',
+        fillOpacity: 0.12,
+        weight: 2
+    }).addTo(mapa).bindPopup('Zona de referencia: 1,500 metros');
+
+    function calcularDistancia(lat1, lon1, lat2, lon2) {
+        const radioTierra = 6371000;
+        const rad = valor => valor * Math.PI / 180;
+        const dLat = rad(lat2 - lat1);
+        const dLon = rad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return radioTierra * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function solicitar(url, datos = {}) {
+        const respuesta = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf
+            },
+            body: JSON.stringify(datos)
+        });
+        let resultado = {};
+        try { resultado = await respuesta.json(); } catch (e) {}
+        if (!respuesta.ok) {
+            throw new Error(resultado.message || 'No fue posible actualizar la ubicación.');
+        }
+        return resultado;
+    }
+
+    function mostrarEstado(valor) {
+        const etiquetas = {
+            en_universidad: 'En la universidad',
+            cerca: 'Cerca de la UTP',
+            por_llegar: 'Por llegar',
+            fuera_zona: 'Fuera de la zona permitida',
+            sin_ubicacion: 'Sin ubicación'
+        };
+        estado.textContent = etiquetas[valor] || String(valor || 'Sin ubicación').replaceAll('_', ' ');
+    }
+
+    function actualizarMarcador(lat, lon) {
+        const posicion = [lat, lon];
+        if (!marcadorProfesor) {
+            marcadorProfesor = L.marker(posicion).addTo(mapa).bindPopup('Tu ubicación aproximada');
+        } else {
+            marcadorProfesor.setLatLng(posicion);
+        }
+        mapa.setView(posicion, 16);
+    }
+
+    async function procesarUbicacion(posicion) {
+        const lat = posicion.coords.latitude;
+        const lon = posicion.coords.longitude;
+        const precision = posicion.coords.accuracy;
+        const metros = calcularDistancia(lat, lon, UTP[0], UTP[1]);
+
+        distancia.textContent = metros >= 1000
+            ? (metros / 1000).toFixed(2) + ' km'
+            : Math.round(metros) + ' m';
+
+        // Se envía al servidor para que calcule el estado. El backend debe evitar
+        // guardar latitud/longitud cuando la persona está fuera de 1,500 metros.
+        const ahora = Date.now();
+        if (ahora - ultimaActualizacion < 10000 || enviando) return;
+        ultimaActualizacion = ahora;
+        enviando = true;
+
+        try {
+            const resultado = await solicitar(urlActualizar, {
+                latitud: lat,
+                longitud: lon,
+                precision: precision
+            });
+            const estatus = resultado.estatus_geografico || resultado.estatus ||
+                (metros <= 100 ? 'en_universidad' : metros <= 500 ? 'cerca' : metros <= RADIO_MAXIMO ? 'por_llegar' : 'fuera_zona');
+            mostrarEstado(estatus);
+
+            if (metros <= RADIO_MAXIMO) {
+                actualizarMarcador(lat, lon);
+            } else if (marcadorProfesor) {
+                mapa.removeLayer(marcadorProfesor);
+                marcadorProfesor = null;
+            }
+        } catch (error) {
+            estado.textContent = error.message;
+            if (metros <= RADIO_MAXIMO) actualizarMarcador(lat, lon);
+        } finally {
+            enviando = false;
+        }
+    }
+
+    function errorUbicacion(error) {
+        const mensajes = {
+            1: 'Permite el acceso a tu ubicación en el navegador.',
+            2: 'No se pudo determinar tu ubicación.',
+            3: 'La solicitud de ubicación tardó demasiado.'
+        };
+        estado.textContent = mensajes[error.code] || 'No fue posible obtener tu ubicación.';
+    }
+
+    botonActivar?.addEventListener('click', async function () {
+        if (!navigator.geolocation) {
+            estado.textContent = 'Tu navegador no admite geolocalización.';
+            return;
+        }
+        if (!window.isSecureContext) {
+            estado.textContent = 'La ubicación requiere HTTPS o localhost.';
+            return;
+        }
+
+        botonActivar.disabled = true;
+        estado.textContent = 'Cargando...';
+        try {
+            await solicitar(urlActivar);
+            seguimientoId = navigator.geolocation.watchPosition(
+                procesarUbicacion,
+                errorUbicacion,
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+            );
+            botonDetener.disabled = false;
+            setTimeout(() => mapa.invalidateSize(), 250);
+        } catch (error) {
+            estado.textContent = error.message;
+            botonActivar.disabled = false;
+        }
+    });
+
+    botonDetener?.addEventListener('click', async function () {
+        if (seguimientoId !== null) {
+            navigator.geolocation.clearWatch(seguimientoId);
+            seguimientoId = null;
+        }
+        botonDetener.disabled = true;
+        try {
+            await solicitar(urlDetener);
+            estado.textContent = 'GPS Apagado';
+        } catch (error) {
+            estado.textContent = error.message;
+        }
+        botonActivar.disabled = false;
+    });
+
+    setTimeout(() => mapa.invalidateSize(), 300);
 });
 </script>
 
