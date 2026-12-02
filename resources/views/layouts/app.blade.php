@@ -24,6 +24,15 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
+
+@auth
+    {{-- Ejemplo 1: Mostrar solo si el usuario NO tiene perfil de profesor --}}
+    @if(!auth()->user()->profesor)
+        <x-chat-asistente />
+    @endif
+@endauth
+
+
 <body>
     <div class="min-vh-100">
         @include('layouts.navigation')
