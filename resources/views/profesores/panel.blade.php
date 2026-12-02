@@ -743,7 +743,6 @@
 </style>
 
 <div class="container py-4 py-lg-5 teacher-dashboard">
-
     {{-- Mensajes de respuesta --}}
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm"
@@ -1759,7 +1758,7 @@
                         <button type="submit"
                                 class="btn btn-uni rounded-pill px-4">
                             <i class="bi bi-check-lg me-1"></i>
-                            Guardar cambios
+                            Guardar Cambios
                         </button>
 
                     </div>
@@ -1992,6 +1991,28 @@
         </div>
     </div>
 </div>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register(
+                "{{ asset('sw.js') }}"
+            )
+            .then(registration => {
+                console.log(
+                    'PWA registrada:',
+                    registration.scope
+                );
+            })
+            .catch(error => {
+                console.error(
+                    'Error al registrar PWA:',
+                    error
+                );
+            });
+        });
+    }
+</script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

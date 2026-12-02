@@ -1,0 +1,28 @@
+
+{
+    "id": "/",
+    "name": "ControlProfesores",
+    "short_name": "ControlProf",
+    "description": "Sistema inteligente de gestión y consulta de profesores de la UTP",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffffff",
+    "theme_color": "#6f7e49",
+    "lang": "es-MX",
+    "icons": [
+        {
+            "src": "/icons/utp-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/utp.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

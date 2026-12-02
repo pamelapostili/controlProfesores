@@ -7,6 +7,18 @@
 
     <title>@yield('title', config('app.name', 'Consulta Universitaria'))</title>
 
+<meta name="app-user-id" content="{{ auth()->id() }}">
+
+<!-- Configuración PWA -->
+<link rel="manifest" href="{{ asset('manifest.json') }}">
+
+<meta name="theme-color" content="#6f7e49">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ControlProf">
+
+<link rel="apple-touch-icon" href="{{ asset('icons/utp.png') }}">
     {{-- Tipografía --}}
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap"

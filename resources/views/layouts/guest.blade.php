@@ -7,6 +7,18 @@
 
     <title>{{ config('app.name', 'UTP | Control de Profesores') }}</title>
 
+<!-- CONFIGURACIÓN PWA -->
+<link rel="manifest" href="{{ asset('manifest.json') }}">
+
+<meta name="theme-color" content="#6f7e49">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ControlProf">
+
+<link rel="apple-touch-icon" href="{{ asset('icons/utp.png') }}">
+
+
     <!-- Fuentes -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
@@ -272,6 +284,29 @@
         </div>
 
     </div>
+
+<!-- REGISTRO DEL SERVICE WORKER -->
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+
+            navigator.serviceWorker.register('/sw.js')
+                .then(registration => {
+                    console.log(
+                        'PWA registrada correctamente:',
+                        registration.scope
+                    );
+                })
+                .catch(error => {
+                    console.error(
+                        'Error al registrar PWA:',
+                        error
+                    );
+                });
+
+        });
+    }
+</script>
 
 </body>
 </html>
