@@ -1,12 +1,28 @@
 @extends('layouts.app')
 
-@section('title', 'Inicio | Profesor')
+@section('title', 'CP. UTP - Profesor')
 
 @section('content')
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
+/* Mensaje de horario empalmado */
+.error-empalme {
+    color: #dc3545;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-top: 5px;
+}
+
+/* Campos con error */
+#editarHorariosModal .form-control.is-invalid,
+#editarHorariosModal .form-select.is-invalid {
+    border-color: #dc3545;
+    background-image: none;
+    box-shadow: 0 0 0 .15rem rgba(220, 53, 69, .10);
+}
+
 #editarHorariosModal .editar-horario,
 #agregarHorario {
     background-color: #6F7E49;
@@ -1946,7 +1962,8 @@
             </div>
 
             <form method="POST"
-                  action="{{ route('profesor.horarios.actualizar') }}">
+                action="{{ route('profesor.horarios.actualizar') }}"
+                novalidate>
 
                 @csrf
                 @method('PATCH')
@@ -1994,26 +2011,26 @@
                     <div class="horario-resumen-titulo">
                         <span class="numero-horario">{{ $i + 1 }}</span>.
                         <span class="resumen-materia">
-                            {{ data_get($horario, 'materia', 'Nueva materia') }}
+                            {{ data_get($horario, 'materia', 'Nueva Materia') }}
                         </span>
                     </div>
 
                     <div class="horario-resumen-detalle">
                         <span class="resumen-dia">
-                            {{ data_get($horario, 'dia', 'Sin día') }}
+                            {{ data_get($horario, 'dia', 'Sin Día') }}
                         </span>
 
                         <span>
                             Grupo:
                             <span class="resumen-grupo">
-                                {{ data_get($horario, 'grupo', 'Sin grupo') ?: 'Sin grupo' }}
+                                {{ data_get($horario, 'grupo', 'Sin Grupo') ?: 'Sin grupo' }}
                             </span>
                         </span>
 
                         <span>
                             Aula:
                             <span class="resumen-aula">
-                                {{ data_get($horario, 'aula', 'Sin aula') ?: 'Sin aula' }}
+                                {{ data_get($horario, 'aula', 'Sin Aula') ?: 'Sin aula' }}
                             </span>
                         </span>
                     </div>
@@ -2109,7 +2126,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label">Hora de inicio</label>
+                        <label class="form-label">Hora Inicio</label>
                         <input type="time"
                                name="horarios[{{ $i }}][hora_inicio]"
                                class="form-control campo-inicio"
@@ -2123,8 +2140,13 @@
                             class="form-control campo-fin"
                             value="{{ old("horarios.$i.hora_fin", data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '') }}"
                             required>
+
+                        <div class="col-12">
+                            <div class="invalid-feedback error-empalme d-block" style="display: none !important;"></div>
+                        </div>
                     </div>
 
+                    
                     <div class="col-md-12 d-flex justify-content-end mt-2">
                         <button type="button"
                                 class="btn btn-sm btn-outline-secondary rounded-pill cerrar-edicion">
@@ -2209,6 +2231,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!lista || !botonAgregar || !sinHorarios) return;
 
     let siguienteIndice = {{ count(old('horarios', $profesor->horarios)) }};
+    
 
     const modalBody = document.querySelector('#editarHorariosModal .modal-body');
 
@@ -2243,10 +2266,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function actualizarResumen(tarjeta) {
-        const materia = tarjeta.querySelector('.campo-materia')?.value || 'Nueva materia';
-        const dia = tarjeta.querySelector('.campo-dia')?.value || 'Sin día';
-        const grupo = tarjeta.querySelector('.campo-grupo')?.value || 'Sin grupo';
-        const aula = tarjeta.querySelector('.campo-aula')?.value || 'Sin aula';
+        const materia = tarjeta.querySelector('.campo-materia')?.value || 'Nueva Materia';
+        const dia = tarjeta.querySelector('.campo-dia')?.value || 'Sin Día';
+        const grupo = tarjeta.querySelector('.campo-grupo')?.value || 'Sin Grupo';
+        const aula = tarjeta.querySelector('.campo-aula')?.value || 'Sin Aula';
         const inicio = tarjeta.querySelector('.campo-inicio')?.value || '--:--';
         const fin = tarjeta.querySelector('.campo-fin')?.value || '--:--';
 
@@ -2305,13 +2328,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="horario-resumen-info">
                     <div class="horario-resumen-titulo">
                         <span class="numero-horario"></span>.
-                        <span class="resumen-materia">Nueva materia</span>
+                        <span class="resumen-materia">Nueva Materia</span>
                     </div>
 
                     <div class="horario-resumen-detalle">
-                        <span class="resumen-dia">Sin día</span>
-                        <span>Grupo: <span class="resumen-grupo">Sin grupo</span></span>
-                        <span>Aula: <span class="resumen-aula">Sin aula</span></span>
+                        <span class="resumen-dia">Sin Día</span>
+                        <span>Grupo: <span class="resumen-grupo">Sin Grupo</span></span>
+                        <span>Aula: <span class="resumen-aula">Sin Aula</span></span>
                     </div>
                 </div>
 
@@ -2385,7 +2408,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label">Hora de inicio</label>
+                        <label class="form-label">Hora Inicio</label>
                         <input type="time"
                                name="horarios[${i}][hora_inicio]"
                                class="form-control campo-inicio"
@@ -2393,7 +2416,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label">Hora de fin</label>
+                        <label class="form-label">Hora Fin</label>
                         <input type="time"
                                name="horarios[${i}][hora_fin]"
                                class="form-control campo-fin"
@@ -2423,7 +2446,145 @@ document.addEventListener('DOMContentLoaded', function () {
             tarjeta.querySelector('.campo-materia')?.focus();
         }, 450);
 
+
     });
+
+
+// ============================================
+// VALIDAR HORARIOS EMPALMADOS
+// ============================================
+
+const formularioHorarios = document.querySelector(
+    '#editarHorariosModal form'
+);
+
+formularioHorarios?.addEventListener('submit', function (e) {
+
+    const tarjetas = [...lista.querySelectorAll('.horario-form')];
+    const horarios = [];
+
+    // Limpiar errores anteriores
+    tarjetas.forEach(tarjeta => {
+
+        tarjeta.querySelectorAll('.is-invalid').forEach(campo => {
+            campo.classList.remove('is-invalid');
+        });
+
+        const error = tarjeta.querySelector('.error-empalme');
+
+        if (error) {
+            error.textContent = '';
+            error.style.setProperty('display', 'none', 'important');
+        }
+    });
+
+    const convertirMinutos = hora => {
+        const [horas, minutos] = hora.split(':').map(Number);
+        return horas * 60 + minutos;
+    };
+
+    // Revisar que cada horario esté completo y sea válido
+    for (const tarjeta of tarjetas) {
+
+        const materia = tarjeta.querySelector('.campo-materia');
+        const dia = tarjeta.querySelector('.campo-dia');
+        const inicio = tarjeta.querySelector('.campo-inicio');
+        const fin = tarjeta.querySelector('.campo-fin');
+        const error = tarjeta.querySelector('.error-empalme');
+
+        if (!materia.value.trim() || !dia.value || !inicio.value || !fin.value) {
+
+            e.preventDefault();
+            expandir(tarjeta);
+
+            const campoVacio = [materia, dia, inicio, fin]
+                .find(campo => !campo.value.trim());
+
+            campoVacio?.classList.add('is-invalid');
+            campoVacio?.focus();
+
+            if (error) {
+                error.textContent = 'Completa todos los campos obligatorios de este horario.';
+                error.style.setProperty('display', 'block', 'important');
+            }
+
+            return;
+        }
+
+        const inicioMinutos = convertirMinutos(inicio.value);
+        const finMinutos = convertirMinutos(fin.value);
+
+        if (inicioMinutos >= finMinutos) {
+
+            e.preventDefault();
+            expandir(tarjeta);
+
+            inicio.classList.add('is-invalid');
+            fin.classList.add('is-invalid');
+
+            if (error) {
+                error.textContent = 'La hora de fin debe ser posterior a la hora de inicio.';
+                error.style.setProperty('display', 'block', 'important');
+            }
+
+            fin.focus();
+            return;
+        }
+
+        horarios.push({
+            tarjeta,
+            materia: materia.value.trim(),
+            dia: dia.value.normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim(),
+            inicio: inicioMinutos,
+            fin: finMinutos
+        });
+    }
+
+    // Comparar los horarios entre sí
+    for (let i = 0; i < horarios.length; i++) {
+
+        for (let j = i + 1; j < horarios.length; j++) {
+
+            const a = horarios[i];
+            const b = horarios[j];
+
+            // Solo comparar clases del mismo día
+            if (a.dia !== b.dia) continue;
+
+            // Detectar horarios empalmados
+            if (a.inicio < b.fin && a.fin > b.inicio) {
+
+                e.preventDefault();
+
+// Marcar el horario que se está editando o agregando (b)
+expandir(b.tarjeta);
+
+const campoInicio = b.tarjeta.querySelector('.campo-inicio');
+const campoFin = b.tarjeta.querySelector('.campo-fin');
+const error = b.tarjeta.querySelector('.error-empalme');
+
+campoInicio.classList.add('is-invalid');
+campoFin.classList.add('is-invalid');
+
+if (error) {
+    error.textContent =
+        'No puedes asignar este horario porque se empalma con "' +
+        a.materia + '". Cambia la hora para evitar coincidir con otra clase.';
+
+    error.style.setProperty('display', 'block', 'important');
+}
+
+campoInicio.focus();
+return;
+            }
+        }
+    }
+
+});
+
 
     // Actualizar el resumen cuando se editen los campos.
     lista.addEventListener('input', function (evento) {

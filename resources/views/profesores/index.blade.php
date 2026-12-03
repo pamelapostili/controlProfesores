@@ -1,7 +1,7 @@
 
 @extends('layouts.app')
 
-@section('title', 'Directorio de profesores')
+@section('title', 'Directorio de Profesores')
 
 @section('content')
 
