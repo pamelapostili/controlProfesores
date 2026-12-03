@@ -2,6 +2,9 @@
 namespace App\Http\Controllers;
 use App\Models\Profesor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProfesorController extends Controller
 {
@@ -36,29 +39,110 @@ class ProfesorController extends Controller
                 });
             })
 
-            // Filtro por estatus.
-            ->when($estatus, function ($query) use ($estatus) {
-                $query->where('estatus', $estatus);
-            })
-
             ->orderBy('nombre')
             ->get();
 
-        $estatuses = [
-            'en_clase' => 'En clase',
-            'libre' => 'Libre',
-            'comida' => 'Horario de comida',
-            'por_llegar' => 'Ya no tarda en llegar',
-            'ya_se_fue' => 'Ya se fue',
-            'cerca' => 'Está cerca',
-            'ubicado' => 'Ubicado en edificio',
-        ];
+            // Filtrar usando el estatus calculado automáticamente.
+            if ($estatus) {
+                $profesores = $profesores
+                    ->filter(fn ($profesor) =>
+                        $profesor->estatus_automatico_codigo === $estatus
+                    )
+                    ->values();
+            }
+
+            $estatuses = [
+                'en_clase' => 'En Clase',
+                'disponible' => 'Disponible',
+                'no_disponible' => 'No Disponible',
+                'ubicacion_no_disponible' => 'Ubicación No Disponible',
+            ];
 
         return view(
             'profesores.index',
             compact('profesores', 'search', 'estatus', 'estatuses')
         );
     }
+
+    public function actualizarHorarios(Request $request)
+{
+    $request->validate([
+        'horarios' => ['nullable', 'array'],
+        'horarios.*.dia' => ['required', 'string'],
+        'horarios.*.materia' => ['required', 'string', 'max:255'],
+        'horarios.*.hora_inicio' => ['required', 'date_format:H:i'],
+        'horarios.*.hora_fin' => ['required', 'date_format:H:i'],
+        'horarios.*.grupo' => ['nullable', 'string', 'max:50'],
+        'horarios.*.edificio' => ['nullable', 'string', 'max:100'],
+        'horarios.*.aula' => ['nullable', 'string', 'max:100'],
+    ]);
+
+    $horarios = $request->input('horarios', []);
+
+    // Validar que la hora de inicio sea anterior a la hora de fin.
+    foreach ($horarios as $horario) {
+        if ($horario['hora_inicio'] >= $horario['hora_fin']) {
+            return back()
+                ->withErrors([
+                    'horarios' => 'La hora de fin debe ser posterior a la hora de inicio.'
+                ])
+                ->withInput()
+                ->with('formulario', 'horarios');
+        }
+    }
+
+    // Evitar empalmes entre clases del mismo día.
+    for ($i = 0; $i < count($horarios); $i++) {
+        for ($j = $i + 1; $j < count($horarios); $j++) {
+
+            $primero = $horarios[$i];
+            $segundo = $horarios[$j];
+
+            $mismoDia = mb_strtolower(trim($primero['dia'])) ===
+                        mb_strtolower(trim($segundo['dia']));
+
+            $seEmpalman =
+                $primero['hora_inicio'] < $segundo['hora_fin'] &&
+                $primero['hora_fin'] > $segundo['hora_inicio'];
+
+            if ($mismoDia && $seEmpalman) {
+                return back()
+                    ->withErrors([
+                        'horarios' => 'No puedes registrar dos clases que se empalmen el mismo día. Revisa tus horarios.'
+                    ])
+                    ->withInput()
+                    ->with('formulario', 'horarios');
+            }
+        }
+    }
+
+    // Obtener el profesor autenticado.
+    $profesor = Auth::user()->profesor;
+
+    if (!$profesor) {
+        abort(403, 'No se encontró el perfil del profesor.');
+    }
+
+    // Guardar los horarios.
+    DB::transaction(function () use ($profesor, $horarios) {
+
+        $profesor->horarios()->delete();
+
+        foreach ($horarios as $horario) {
+            $profesor->horarios()->create([
+                'dia' => $horario['dia'],
+                'materia' => $horario['materia'],
+                'hora_inicio' => $horario['hora_inicio'],
+                'hora_fin' => $horario['hora_fin'],
+                'grupo' => $horario['grupo'] ?? null,
+                'edificio' => $horario['edificio'] ?? null,
+                'aula' => $horario['aula'] ?? null,
+            ]);
+        }
+    });
+
+    return back()->with('success', 'Tus horarios se actualizaron correctamente.');
+}
 
     public function show(Request $request, Profesor $profesor)
     {

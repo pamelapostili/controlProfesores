@@ -98,12 +98,11 @@ class GeolocalizacionProfesorController extends Controller
 
         // Guardar únicamente ubicaciones dentro del radio.
         $profesor->update([
-            'latitud' => $latitud,
-            'longitud' => $longitud,
-            'precision_ubicacion' => $datos['precision'],
-            'distancia_utp' => (int) round($distancia),
+            'latitud' => $request->latitud,
+            'longitud' => $request->longitud,
+            'precision_ubicacion' => $request->precision,
             'ubicacion_actualizada_en' => now(),
-            'estatus_geografico' => $estatus,
+            'seguimiento_activo' => true,
         ]);
 
         return response()->json([
