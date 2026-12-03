@@ -1357,7 +1357,7 @@
                 <div class="col-12">
                     <div class="p-2 rounded-4 h-100" style="background:#f5f7f0">
                         <div class="muted-label mb-1">Distancia</div>
-                        <strong id="distanciaUTP" class="small">Sin Datos</strong>
+                        <strong id="distanciaUTP" class="small">Sin Información</strong>
                     </div>
                 </div>
             </div>
@@ -2714,10 +2714,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!contenedorMapa || typeof L === 'undefined') return;
 
     const UTP = [19.058474, -98.151620];
-    const RADIO_MAXIMO = 1500;
+    const RADIO_MAXIMO = 300;
     const urlActivar = @json(route('profesor.ubicacion.activar'));
     const urlActualizar = @json(route('profesor.ubicacion.actualizar'));
     const urlDetener = @json(route('profesor.ubicacion.detener'));
+    const urlEstado = @json(route('profesor.ubicacion.estado'));
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     const botonActivar = document.getElementById('btnActivarUbicacion');
@@ -2743,7 +2744,7 @@ document.addEventListener('DOMContentLoaded', function () {
         fillColor: '#9caf72',
         fillOpacity: 0.12,
         weight: 2
-    }).addTo(mapa).bindPopup('Zona de referencia: 1,500 metros');
+    }).addTo(mapa).bindPopup('Zona de referencia: 5 metros');
 
     function calcularDistancia(lat1, lon1, lat2, lon2) {
         const radioTierra = 6371000;
@@ -2768,26 +2769,26 @@ document.addEventListener('DOMContentLoaded', function () {
         let resultado = {};
         try { resultado = await respuesta.json(); } catch (e) {}
         if (!respuesta.ok) {
-            throw new Error(resultado.message || 'No fue posible actualizar la ubicación.');
+            throw new Error(resultado.message || 'Error en Actualización.');
         }
         return resultado;
     }
 
     function mostrarEstado(valor) {
         const etiquetas = {
-            en_universidad: 'En la universidad',
-            cerca: 'Cerca de la UTP',
-            por_llegar: 'Por llegar',
-            fuera_zona: 'Fuera de la zona permitida',
-            sin_ubicacion: 'Sin ubicación'
+            en_universidad: 'En Universidad',
+            cerca: 'Está cerca',
+            por_llegar: 'Por Llegar',
+            fuera_zona: 'Fuera de Rango',
+            sin_ubicacion: 'Sin Información'
         };
-        estado.textContent = etiquetas[valor] || String(valor || 'Sin ubicación').replaceAll('_', ' ');
+        estado.textContent = etiquetas[valor] || String(valor || 'Sin Información').replaceAll('_', ' ');
     }
 
     function actualizarMarcador(lat, lon) {
         const posicion = [lat, lon];
         if (!marcadorProfesor) {
-            marcadorProfesor = L.marker(posicion).addTo(mapa).bindPopup('Tu ubicación aproximada');
+            marcadorProfesor = L.marker(posicion).addTo(mapa).bindPopup('Ubicación Aprox.');
         } else {
             marcadorProfesor.setLatLng(posicion);
         }
@@ -2805,7 +2806,7 @@ document.addEventListener('DOMContentLoaded', function () {
             : Math.round(metros) + ' m';
 
         // Se envía al servidor para que calcule el estado. El backend debe evitar
-        // guardar latitud/longitud cuando la persona está fuera de 1,500 metros.
+        // guardar latitud/longitud cuando la persona está fuera de 500 metros.
         const ahora = Date.now();
         if (ahora - ultimaActualizacion < 10000 || enviando) return;
         ultimaActualizacion = ahora;
@@ -2837,55 +2838,110 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function errorUbicacion(error) {
         const mensajes = {
-            1: 'Permite el acceso a tu ubicación en el navegador.',
-            2: 'No se pudo determinar tu ubicación.',
-            3: 'La solicitud de ubicación tardó demasiado.'
+            1: 'Da Acceso a GPS',
+            2: 'Sin Información GPS',
+            3: 'Se Agotó el Tiempo de Espera',
         };
-        estado.textContent = mensajes[error.code] || 'No fue posible obtener tu ubicación.';
+        estado.textContent = mensajes[error.code] || 'Sin Información GPS';
     }
 
-    botonActivar?.addEventListener('click', async function () {
-        if (!navigator.geolocation) {
-            estado.textContent = 'Tu navegador no admite geolocalización.';
-            return;
-        }
-        if (!window.isSecureContext) {
-            estado.textContent = 'La ubicación requiere HTTPS o localhost.';
-            return;
-        }
+    function iniciarSeguimiento() {
+    if (!navigator.geolocation || seguimientoId !== null) return;
 
-        botonActivar.disabled = true;
-        estado.textContent = 'Cargando...';
-        try {
-            await solicitar(urlActivar);
-            seguimientoId = navigator.geolocation.watchPosition(
-                procesarUbicacion,
-                errorUbicacion,
-                { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
-            );
-            botonDetener.disabled = false;
-            setTimeout(() => mapa.invalidateSize(), 250);
-        } catch (error) {
-            estado.textContent = error.message;
-            botonActivar.disabled = false;
+    seguimientoId = navigator.geolocation.watchPosition(
+        procesarUbicacion,
+        errorUbicacion,
+        {
+            enableHighAccuracy: true,
+            maximumAge: 5000,
+            timeout: 15000
         }
-    });
+    );
 
-    botonDetener?.addEventListener('click', async function () {
-        if (seguimientoId !== null) {
-            navigator.geolocation.clearWatch(seguimientoId);
-            seguimientoId = null;
-        }
-        botonDetener.disabled = true;
-        try {
-            await solicitar(urlDetener);
-            estado.textContent = 'GPS Apagado';
-        } catch (error) {
-            estado.textContent = error.message;
-        }
+    botonActivar.disabled = true;
+    botonDetener.disabled = false;
+    estado.textContent = 'GPS Activado';
+}
+
+botonActivar?.addEventListener('click', async function () {
+    if (!navigator.geolocation) {
+        estado.textContent = 'Da Acceso a GPS';
+        return;
+    }
+
+    if (!window.isSecureContext) {
+        estado.textContent = 'Se Requiere HTTPS o Localhost.';
+        return;
+    }
+
+    botonActivar.disabled = true;
+    estado.textContent = 'Activando GPS...';
+
+    try {
+        await solicitar(urlActivar);
+        iniciarSeguimiento();
+        setTimeout(() => mapa.invalidateSize(), 250);
+    } catch (error) {
+        estado.textContent = error.message;
         botonActivar.disabled = false;
-    });
+    }
+});
 
+botonDetener?.addEventListener('click', async function () {
+    if (seguimientoId !== null) {
+        navigator.geolocation.clearWatch(seguimientoId);
+        seguimientoId = null;
+    }
+
+    botonDetener.disabled = true;
+
+    try {
+        await solicitar(urlDetener);
+
+        estado.textContent = 'GPS Apagado';
+        botonActivar.disabled = false;
+
+        if (marcadorProfesor) {
+            mapa.removeLayer(marcadorProfesor);
+            marcadorProfesor = null;
+        }
+
+    } catch (error) {
+        estado.textContent = error.message;
+        botonDetener.disabled = false;
+    }
+});
+
+// Recuperar el estado del GPS al abrir o recargar el panel.
+async function recuperarSeguimiento() {
+    try {
+        const respuesta = await fetch(urlEstado, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!respuesta.ok) {
+            throw new Error('No se pudo consultar el estado del GPS.');
+        }
+
+        const datos = await respuesta.json();
+
+        if (datos.seguimiento_activo) {
+            iniciarSeguimiento();
+        } else {
+            botonActivar.disabled = false;
+            botonDetener.disabled = true;
+            estado.textContent = 'GPS apagado';
+        }
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+recuperarSeguimiento();
     setTimeout(() => mapa.invalidateSize(), 300);
 });
 </script>

@@ -10,8 +10,8 @@ class GeolocalizacionProfesorController extends Controller
     private const UTP_LATITUD = 19.058474;
     private const UTP_LONGITUD = -98.151620;
 
-    // Radio máximo de seguimiento: 1500 metros
-    private const RADIO_MAXIMO = 1500;
+    // Radio máximo de seguimiento: 5 metros
+    private const RADIO_MAXIMO = 5;
 
     /**
      * Obtener el profesor autenticado.
@@ -37,7 +37,7 @@ class GeolocalizacionProfesorController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Seguimiento de ubicación activado.',
+            'message' => 'Ubicación Activada',
         ]);
     }
 
@@ -57,7 +57,7 @@ class GeolocalizacionProfesorController extends Controller
         if (!$profesor->seguimiento_activo) {
             return response()->json([
                 'success' => false,
-                'message' => 'El seguimiento no está activo.',
+                'message' => 'Ubicación No Activada',
             ], 403);
         }
 
@@ -82,18 +82,16 @@ class GeolocalizacionProfesorController extends Controller
             return response()->json([
                 'success' => false,
                 'fuera_zona' => true,
-                'message' => 'El profesor se encuentra fuera de la zona permitida.',
+                'message' => 'Fuera de Rango',
                 'distancia' => (int) round($distancia),
             ], 422);
         }
 
         // Determinar el estatus según la distancia.
-        if ($distancia <= 100) {
+        if ($distancia <= 2.5) {
             $estatus = 'en_universidad';
-        } elseif ($distancia <= 500) {
-            $estatus = 'cerca';
         } else {
-            $estatus = 'por_llegar';
+            $estatus = 'cerca';
         }
 
         // Guardar únicamente ubicaciones dentro del radio.
@@ -107,7 +105,7 @@ class GeolocalizacionProfesorController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Ubicación actualizada.',
+            'message' => 'Ubicación Actualizada',
             'estatus' => $estatus,
             'distancia' => (int) round($distancia),
         ]);
@@ -126,7 +124,7 @@ class GeolocalizacionProfesorController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Seguimiento de ubicación detenido.',
+            'message' => 'Ubicación Detenida',
         ]);
     }
 
