@@ -59,7 +59,7 @@
 
         {{-- BUSCADOR --}}
         <section class="search-panel mb-4">
-            <div class="search-heading">
+            {{-- <div class="search-heading">
                 <div>
                     <h5>Directorio de profesores</h5>
                     <p>Encuentra rápidamente la información que necesitas.</p>
@@ -69,7 +69,7 @@
                     <i class="bi bi-broadcast"></i>
                     Consulta en tiempo real
                 </span>
-            </div>
+            </div> --}}
 
             <form id="formBusqueda">
                 <div class="row g-3">
@@ -120,8 +120,8 @@
         {{-- RESULTADOS --}}
         <div class="results-heading">
             <div>
-                <h5>Profesores registrados</h5>
-                <p>Información académica y disponibilidad.</p>
+                <h5>Profesores Asignados</h5>
+                <p>Información Académica, Disponibilidad y Contacto</p>
             </div>
 
             <span class="results-indicator">
@@ -147,89 +147,6 @@
                 >
 
                     <article class="teacher-card h-100">
-
-<<<<<<< HEAD
-                        <div class="card-top">
-                            <div class="d-flex gap-3 align-items-center">
-
-                                {{-- Fotografía --}}
-                                @if($profesor->foto)
-                                    <img
-                                        src="{{ asset('storage/' . $profesor->foto) }}"
-                                        class="avatar"
-                                        alt="Foto de {{ $profesor->nombre }}"
-                                        loading="lazy"
-                                    >
-                                @else
-                                    <div class="avatar avatar-placeholder">
-                                        <i class="bi bi-person-fill"></i>
-                                    </div>
-                                @endif
-
-                                {{-- Nombre y departamento --}}
-                                <div>
-                                    <div class="teacher-name">
-                                        {{ $profesor->nombre }}
-                                    </div>
-
-                                    <div class="department" style="color: #6f7e49">
-                                        {{ $profesor->departamento }}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- Ubicación --}}
-                            <div class="location mt-4">
-                                <i class="bi bi-geo-alt-fill"
-                                   style="color:#6f7e49"></i>
-                                {{ $profesor->ubicacion }}
-                            </div>
-
-                            {{-- Correo --}}
-                            <div class="location mt-2">
-                                <i class="bi bi-envelope"></i>
-                                {{ $profesor->email }}
-                            </div>
-                        </div>
-
-                        {{-- Horario laboral --}}
-                        <div class="meta-row">
-                            <div class="row">
-                                <div class="col-6 border-end">
-                                    <div class="meta-label">Entrada</div>
-                                    <div class="meta-value">
-{{ $profesor->entrada ? \Carbon\Carbon::parse($profesor->entrada)->format('H:i') : 'No disponible' }}                                    </div>
-                                </div>
-
-                                <div class="col-6 ps-3">
-                                    <div class="meta-label">Salida</div>
-                                    <div class="meta-value">
-                                        {{ $profesor->salida ? \Carbon\Carbon::parse($profesor->salida)->format('H:i') : 'No disponible' }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Acciones --}}
-                        <div class="card-actions">
-                            <span class="small text-secondary">
-                                <i class="bi bi-calendar3"></i>
-                                {{ $profesor->horarios->count() }}
-                                {{ $profesor->horarios->count() === 1 ? 'horario disponible' : 'horarios disponibles' }}
-=======
-                        {{-- ESTATUS --}}
-                        <div class="teacher-header">
-                            <span class="status-pill {{ $profesor->estatus_class }}">
-                                <span class="status-dot"></span>
-                                {{ $profesor->estatus_label }}
->>>>>>> miparte
-                            </span>
-
-                            <span class="teacher-id">
-                                <i class="bi bi-person-badge"></i>
-                                Profesor
-                            </span>
-                        </div>
 
                         {{-- PERFIL --}}
                         <div class="teacher-profile">
@@ -282,7 +199,7 @@
                                 </div>
 
                                 <div class="email-detail">
-                                    <span>Correo electrónico</span>
+                                    <span>Correo Electrónico</span>
                                     <strong title="{{ $profesor->email }}">
                                         {{ $profesor->email ?: 'No disponible' }}
                                     </strong>
@@ -295,15 +212,14 @@
                         <div class="schedule-section">
                             <div class="schedule-heading">
                                 <i class="bi bi-clock"></i>
-                                Horario laboral
+                                Horario Laboral
                             </div>
 
                             <div class="schedule-grid">
                                 <div class="schedule-box">
-                                    <span>ENTRADA</span>
+                                    <span>Hora Entrada</span>
                                     <strong>
-                                        {{ $profesor->entrada?->format('H:i') ?? '--:--' }}
-                                    </strong>
+                                        {{ $profesor->entrada ? \Illuminate\Support\Carbon::parse($profesor->entrada)->format('H:i') : '--:--' }}                                    </strong>
                                 </div>
 
                                 <div class="schedule-arrow">
@@ -311,9 +227,9 @@
                                 </div>
 
                                 <div class="schedule-box">
-                                    <span>SALIDA</span>
+                                    <span>Hora Salida</span>
                                     <strong>
-                                        {{ $profesor->salida?->format('H:i') ?? '--:--' }}
+                                        {{ $profesor->salida ? \Illuminate\Support\Carbon::parse($profesor->salida)->format('H:i') : '--:--' }}
                                     </strong>
                                 </div>
                             </div>

@@ -53,7 +53,7 @@
 
                                 <p class="perfil-departamento">
                                     <i class="bi bi-building"></i>
-                                    {{ $profesor->departamento ?: 'Departamento no especificado' }}
+                                    {{ $profesor->departamento ?: 'Departamento No Especificado' }}
                                 </p>
 
                                 <span class="status-pill {{ $profesor->estatus_class }} position-static">
@@ -66,7 +66,7 @@
 
                     <div class="col-lg-4">
                         <div class="perfil-contacto">
-                            <span class="dato-etiqueta">CORREO ELECTRÓNICO</span>
+                            <span class="dato-etiqueta">Correo Electrónico</span>
 
                             <div class="correo-profesor">
                                 <i class="bi bi-envelope-fill"></i>
@@ -109,7 +109,7 @@
                     </div>
                     <div>
                         <div class="resumen-numero">
-                            {{ $profesor->entrada?->format('H:i') ?? '--:--' }}
+                            {{ $profesor->entrada ? \Illuminate\Support\Carbon::parse($profesor->entrada)->format('H:i') : '--:--' }}
                         </div>
                         <div class="resumen-texto">Hora Entrada</div>
                     </div>
@@ -123,7 +123,7 @@
                     </div>
                     <div>
                         <div class="resumen-numero">
-                            {{ $profesor->salida?->format('H:i') ?? '--:--' }}
+                            {{ $profesor->salida ? \Illuminate\Support\Carbon::parse($profesor->salida)->format('H:i') : '--:--' }}
                         </div>
                         <div class="resumen-texto">Hora Salida</div>
                     </div>
@@ -148,7 +148,7 @@
                     </div>
 
                     <div class="situacion-panel">
-                        <span class="dato-etiqueta">ESTATUS ACTUAL</span>
+                        <span class="dato-etiqueta">Estatus Laboral Actual</span>
 
                         <div class="situacion-estatus">
                             <span class="punto-estatus"></span>
@@ -165,7 +165,7 @@
                             <i class="bi bi-geo-alt-fill"></i>
                         </div>
                         <div>
-                            <span class="dato-etiqueta">UBICACIÓN</span>
+                            <span class="dato-etiqueta">Ubicación</span>
                             <div class="dato-valor">
                                 {{ $profesor->ubicacion ?: 'No Especificada' }}
                             </div>
@@ -177,7 +177,7 @@
                             <i class="bi bi-door-open-fill"></i>
                         </div>
                         <div>
-                            <span class="dato-etiqueta">CUBO</span>
+                            <span class="dato-etiqueta">Cubo</span>
                             <div class="dato-valor">
                                 {{ $profesor->oficina ?: 'No Especificada' }}
                             </div>
@@ -189,7 +189,7 @@
                             <i class="bi bi-envelope-fill"></i>
                         </div>
                         <div>
-                            <span class="dato-etiqueta">CORREO</span>
+                            <span class="dato-etiqueta">Correo Electrónico</span>
                             <div class="dato-valor correo-lateral">
                                 {{ $profesor->email }}
                             </div>

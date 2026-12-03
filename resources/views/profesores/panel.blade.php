@@ -1765,7 +1765,7 @@
                                     {{-- ESTATUS --}}
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold">
-                                            Estatus Laboral
+                                            Estatus Laboral Actual
                                         </label>
 
                                         <input type="text"
@@ -1866,7 +1866,7 @@
                                         <i class="bi bi-info-circle text-success"></i>
 
                                         <strong class="small">
-                                            Estatus Automático
+                                            Estatus Laboral Actual
                                         </strong>
                                     </div>
 
