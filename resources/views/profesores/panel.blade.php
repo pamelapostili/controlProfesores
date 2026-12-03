@@ -7,6 +7,145 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
+#editarHorariosModal .editar-horario,
+#agregarHorario {
+    background-color: #6F7E49;
+    border-color: #6F7E49;
+    color: #fff;
+}
+
+#editarHorariosModal .editar-horario:hover,
+#agregarHorario:hover {
+    background-color: #59683B;
+    border-color: #59683B;
+    color: #fff;
+}
+
+#editarHorariosModal .editar-horario:focus,
+#agregarHorario:focus {
+    box-shadow: 0 0 0 .2rem rgba(111, 126, 73, .25);
+}
+
+#editarHorariosModal .modal-dialog {
+    max-width: 950px;
+}
+
+#editarHorariosModal .modal-content {
+    border-radius: 22px;
+    overflow: hidden;
+}
+
+#editarHorariosModal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #8b9873 #f1f3ec;
+}
+
+#editarHorariosModal .horario-form {
+    border: 1px solid #e8ebdf;
+    border-radius: 15px;
+    background: #fff;
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+#editarHorariosModal .horario-form.expandido {
+    border-color: #9aaa79;
+    box-shadow: 0 4px 15px rgba(52, 64, 45, .08);
+}
+
+#editarHorariosModal .horario-resumen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+}
+
+#editarHorariosModal .horario-resumen-info {
+    min-width: 0;
+    flex: 1;
+}
+
+#editarHorariosModal .horario-resumen-titulo {
+    font-weight: 750;
+    color: #34402d;
+    font-size: .93rem;
+    overflow-wrap: anywhere;
+}
+
+#editarHorariosModal .horario-resumen-detalle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    color: #858d7c;
+    font-size: .76rem;
+    margin-top: 3px;
+}
+
+#editarHorariosModal .horario-resumen-horas {
+    color: #53663a;
+    background: #edf2e5;
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-size: .78rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+#editarHorariosModal .horario-acciones {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#editarHorariosModal .horario-detalles {
+    display: none;
+    padding: 15px;
+    border-top: 1px solid #edf0e9;
+    background: #fcfdfb;
+}
+
+#editarHorariosModal .horario-form.expandido .horario-detalles {
+    display: block;
+}
+
+#editarHorariosModal .horario-detalles .form-label {
+    font-size: .8rem;
+    font-weight: 650;
+    color: #58634d;
+}
+
+#editarHorariosModal .horario-form.nuevo {
+    border-color: #9aaa79;
+    background: #fafcf6;
+}
+
+#editarHorariosModal .horario-form.nuevo .horario-resumen {
+    background: #f4f7ed;
+}
+
+@media (max-width: 576px) {
+    #editarHorariosModal .horario-resumen {
+        flex-wrap: wrap;
+    }
+
+    #editarHorariosModal .horario-resumen-info {
+        flex-basis: 100%;
+    }
+
+    #editarHorariosModal .horario-acciones {
+        margin-left: auto;
+    }
+
+    #editarHorariosModal .modal-body {
+        max-height: 65vh;
+    }
+}
+
 /* Contenedor de las notificaciones */
 #notificacionesWrapper {
     position: relative;
@@ -1082,11 +1221,9 @@
 </div>
 
     <div class="row g-4 align-items-stretch">
-
         {{-- Columna izquierda: perfil compacto y ubicación --}}
         <div class="col-lg-4 d-flex flex-column">
             <div class="custom-card p-3 profile-card-compact mb-3">
-
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h2 class="section-title mb-0">Mi Perfil</h2>
                     <i class="bi bi-person-badge fs-4 text-secondary"></i>
@@ -1096,7 +1233,6 @@
                     <div class="d-flex justify-content-center align-items-center mb-2">
 
                         @if($profesor->foto)
-
                             <img
                                 src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profesor->foto) }}"
                                 alt="Foto de {{ $profesor->nombre }}"
@@ -1124,10 +1260,21 @@
                         {{ $profesor->departamento ?: 'Departamento No Asignado' }}
                     </p>
 
-                    <span class="badge rounded-pill px-3 py-2 bg-success-subtle text-success">
-                        <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
-                        {{ $profesor->estatus_automatico ?? 'Sin información' }}
-                    </span>
+@php
+    $estatusCodigo = $profesor->estatus_automatico_codigo;
+
+    $clasesEstatus = [
+        'en_clase' => 'bg-warning-subtle text-warning',
+        'disponible' => 'bg-success-subtle text-success',
+        'no_disponible' => 'bg-danger-subtle text-danger',
+        'ubicacion_no_disponible' => 'bg-secondary-subtle text-secondary',
+    ];
+@endphp
+
+<span class="badge rounded-pill px-3 py-2 {{ $clasesEstatus[$estatusCodigo] ?? 'bg-secondary-subtle text-secondary' }}">
+    <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
+    {{ $profesor->estatus_automatico }}
+</span>
                 </div>
 
 
@@ -1136,9 +1283,9 @@
                         <i class="bi bi-envelope"></i>
                     </div>
                     <div class="min-w-0">
-                        <div class="muted-label mb-1">Correo electrónico</div>
+                        <div class="muted-label mb-1">Correo Electrónico</div>
                         <div class="text-break">
-                            {{ $profesor->email ?: 'No registrado' }}
+                            {{ $profesor->email ?: 'No Registrado' }}
                         </div>
                     </div>
                 </div>
@@ -1149,18 +1296,17 @@
                     </div>
                     <div>
                         <div class="muted-label mb-1">Ubicación</div>
-                        <div>{{ $profesor->ubicacion ?: 'No asignada' }}</div>
+                        <div>{{ $profesor->ubicacion ?: 'No Asignada' }}</div>
                     </div>
                 </div>
 
-<button type="button"
-        class="btn btn-uni rounded-pill w-100 py-2 mt-2"
-        data-bs-toggle="modal"
-        data-bs-target="#editarPerfilModal">
-    <i class="bi bi-pencil me-2"></i>
-    Actualizar Información
-</button>
-
+                <button type="button"
+                        class="btn btn-uni rounded-pill w-100 py-2 mt-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editarPerfilModal">
+                    <i class="bi bi-pencil me-2"></i>
+                    Actualizar Información
+                </button>
             </div>
 
         <div class="custom-card p-3 flex-grow-1 d-flex flex-column profile-location-card">
@@ -1169,7 +1315,7 @@
                     <i class="bi bi-geo-alt-fill"></i>
                 </div>
                 <div>
-                    <h2 class="section-title mb-1">Mi Ubicación UTP</h2>
+                    <h2 class="section-title mb-1">Mi Ubicación</h2>
                     <p class="text-secondary small mb-0">Comparte tu ubicación disponible para estudiantes y calcular tu cercanía</p>
                 </div>
             </div>
@@ -1528,7 +1674,7 @@
 
                                 <h5 class="titulo-seccion">
                                     <i class="bi bi-person-circle"></i>
-                                    Información personal
+                                    Información Personal
                                 </h5>
 
 
@@ -1550,7 +1696,7 @@
                                     <div class="flex-grow-1 min-w-0">
 
                                         <label for="foto" class="form-label fw-semibold">
-                                            Fotografía de perfil
+                                            Fotografía de Perfil
                                         </label>
 
                                         <input type="file"
@@ -1572,7 +1718,7 @@
                                     {{-- NOMBRE --}}
                                     <div class="col-12">
                                         <label for="nombre" class="form-label fw-semibold">
-                                            Nombre completo
+                                            Nombre Completo
                                         </label>
 
                                         <input type="text"
@@ -1588,7 +1734,7 @@
                                     {{-- CORREO --}}
                                     <div class="col-12">
                                         <label for="email" class="form-label fw-semibold">
-                                            Correo electrónico
+                                            Correo Electrónico
                                         </label>
 
                                         <input type="email"
@@ -1619,7 +1765,7 @@
                                     {{-- ESTATUS --}}
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold">
-                                            Estatus laboral
+                                            Estatus Laboral
                                         </label>
 
                                         <input type="text"
@@ -1656,7 +1802,7 @@
 
                                 <h5 class="titulo-seccion">
                                     <i class="bi bi-clock-history"></i>
-                                    Jornada laboral
+                                    Jornada Laboral
                                 </h5>
 
                                 <p class="text-secondary small mb-3">
@@ -1674,7 +1820,7 @@
                                             <i class="bi bi-sunrise text-success fs-5"></i>
 
                                             <label for="entrada" class="form-label fw-semibold mb-0">
-                                                Hora de entrada
+                                                Hora Entrada
                                             </label>
                                         </div>
 
@@ -1697,7 +1843,7 @@
                                             <i class="bi bi-sunset text-danger fs-5"></i>
 
                                             <label for="salida" class="form-label fw-semibold mb-0">
-                                                Hora de salida
+                                                Hora Salida
                                             </label>
                                         </div>
 
@@ -1720,7 +1866,7 @@
                                         <i class="bi bi-info-circle text-success"></i>
 
                                         <strong class="small">
-                                            Estatus automático
+                                            Estatus Automático
                                         </strong>
                                     </div>
 
@@ -1832,127 +1978,166 @@
 
                     <div id="listaHorarios">
 
-                        @foreach(old('horarios', $profesor->horarios) as $i => $horario)
+    @foreach(old('horarios', $profesor->horarios) as $i => $horario)
 
-                            <div class="border rounded-4 p-3 mb-3 horario-form">
+        <div class="horario-form">
 
-                                <input type="hidden"
-                                       name="horarios[{{ $i }}][id]"
-                                       value="{{ old("horarios.$i.id", data_get($horario, 'id')) }}">
+            <input type="hidden"
+                   name="horarios[{{ $i }}][id]"
+                   value="{{ old("horarios.$i.id", data_get($horario, 'id')) }}">
 
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <strong>
-                                        Horario
-                                        <span class="numero-horario">{{ $i + 1 }}</span>
-                                    </strong>
+            {{-- RESUMEN COMPACTO --}}
+            <div class="horario-resumen">
 
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
-                                        <i class="bi bi-trash me-1"></i>
-                                        Quitar
-                                    </button>
-                                </div>
+                <div class="horario-resumen-info">
 
-                                <div class="row g-3">
-
-                                    <div class="col-md-6">
-                                        <label class="form-label">Materia</label>
-
-                                        <input type="text"
-                                               name="horarios[{{ $i }}][materia]"
-                                               class="form-control"
-                                               value="{{ old("horarios.$i.materia", data_get($horario, 'materia')) }}"
-                                               maxlength="255"
-                                               required>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label class="form-label">Día</label>
-
-                                        <select name="horarios[{{ $i }}][dia]"
-                                                class="form-select"
-                                                required>
-
-                                            <option value="">Selecciona un día</option>
-
-                                            @foreach([
-                                                'Lunes',
-                                                'Martes',
-                                                'Miércoles',
-                                                'Jueves',
-                                                'Viernes',
-                                                'Sábado'
-                                            ] as $dia)
-
-                                                <option value="{{ $dia }}"
-                                                    {{ old("horarios.$i.dia", data_get($horario, 'dia')) === $dia ? 'selected' : '' }}>
-                                                    {{ $dia }}
-                                                </option>
-
-                                            @endforeach
-
-                                        </select>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label class="form-label">Grupo</label>
-
-                                        <input type="text"
-                                               name="horarios[{{ $i }}][grupo]"
-                                               class="form-control"
-                                               value="{{ old("horarios.$i.grupo", data_get($horario, 'grupo')) }}"
-                                               maxlength="100"
-                                               placeholder="Ej. 10D, 3A, 5B"
-                                               pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                               title="Ingresa letras y números, por ejemplo: 10D">
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label class="form-label">Edificio</label>
-
-                                        <input type="text"
-                                               name="horarios[{{ $i }}][edificio]"
-                                               class="form-control"
-                                               value="{{ old("horarios.$i.edificio", data_get($horario, 'edificio')) }}"
-                                               maxlength="100">
-                                    </div>
-
-                                    <div class="col-md-4">
-                                        <label class="form-label">Aula</label>
-
-                                        <input type="text"
-                                               name="horarios[{{ $i }}][aula]"
-                                               class="form-control"
-                                               value="{{ old("horarios.$i.aula", data_get($horario, 'aula')) }}"
-                                               maxlength="100">
-                                    </div>
-
-                                    <div class="col-md-4">
-                                        <label class="form-label">Hora Inicio</label>
-
-                                        <input type="time"
-                                               name="horarios[{{ $i }}][hora_inicio]"
-                                               class="form-control"
-                                               value="{{ old("horarios.$i.hora_inicio", data_get($horario, 'hora_inicio') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_inicio'))->format('H:i') : '') }}"
-                                               required>
-                                    </div>
-
-                                    <div class="col-md-4">
-                                        <label class="form-label">Hora Fin</label>
-
-                                        <input type="time"
-                                               name="horarios[{{ $i }}][hora_fin]"
-                                               class="form-control"
-                                               value="{{ old("horarios.$i.hora_fin", data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '') }}"
-                                               required>
-                                    </div>
-
-                                </div>
-                            </div>
-
-                        @endforeach
-
+                    <div class="horario-resumen-titulo">
+                        <span class="numero-horario">{{ $i + 1 }}</span>.
+                        <span class="resumen-materia">
+                            {{ data_get($horario, 'materia', 'Nueva materia') }}
+                        </span>
                     </div>
+
+                    <div class="horario-resumen-detalle">
+                        <span class="resumen-dia">
+                            {{ data_get($horario, 'dia', 'Sin día') }}
+                        </span>
+
+                        <span>
+                            Grupo:
+                            <span class="resumen-grupo">
+                                {{ data_get($horario, 'grupo', 'Sin grupo') ?: 'Sin grupo' }}
+                            </span>
+                        </span>
+
+                        <span>
+                            Aula:
+                            <span class="resumen-aula">
+                                {{ data_get($horario, 'aula', 'Sin aula') ?: 'Sin aula' }}
+                            </span>
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="horario-resumen-horas">
+                    <span class="resumen-inicio">
+                        {{ data_get($horario, 'hora_inicio') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_inicio'))->format('H:i') : '--:--' }}
+                    </span>
+                    -
+                    <span class="resumen-fin">
+                        {{ data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '--:--' }}
+                    </span>
+                </div>
+
+                <div class="horario-acciones">
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success rounded-pill editar-horario">
+                        <i class="bi bi-pencil"></i>
+                        Editar
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
+                        <i class="bi bi-trash"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+            {{-- CAMPOS OCULTOS --}}
+            <div class="horario-detalles">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">Materia</label>
+                        <input type="text"
+                               name="horarios[{{ $i }}][materia]"
+                               class="form-control campo-materia"
+                               value="{{ old("horarios.$i.materia", data_get($horario, 'materia')) }}"
+                               maxlength="255"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Día</label>
+
+                        <select name="horarios[{{ $i }}][dia]"
+                                class="form-select campo-dia"
+                                required>
+                            <option value="">Selecciona un día</option>
+
+                            @foreach(['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'] as $dia)
+                                <option value="{{ $dia }}"
+                                    {{ old("horarios.$i.dia", data_get($horario, 'dia')) === $dia ? 'selected' : '' }}>
+                                    {{ $dia }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Grupo</label>
+                        <input type="text"
+                               name="horarios[{{ $i }}][grupo]"
+                               class="form-control campo-grupo"
+                               value="{{ old("horarios.$i.grupo", data_get($horario, 'grupo')) }}"
+                               maxlength="100"
+                               placeholder="Ej. 10D, 3A, 5B"
+                               pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Edificio</label>
+                        <input type="text"
+                               name="horarios[{{ $i }}][edificio]"
+                               class="form-control"
+                               value="{{ old("horarios.$i.edificio", data_get($horario, 'edificio')) }}"
+                               maxlength="100">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Aula</label>
+                        <input type="text"
+                               name="horarios[{{ $i }}][aula]"
+                               class="form-control campo-aula"
+                               value="{{ old("horarios.$i.aula", data_get($horario, 'aula')) }}"
+                               maxlength="100">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Hora de inicio</label>
+                        <input type="time"
+                               name="horarios[{{ $i }}][hora_inicio]"
+                               class="form-control campo-inicio"
+                               value="{{ old("horarios.$i.hora_inicio", data_get($horario, 'hora_inicio') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_inicio'))->format('H:i') : '') }}"
+                               required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Hora Fin</label>
+                        <input type="time"
+                            name="horarios[{{ $i }}][hora_fin]"
+                            class="form-control campo-fin"
+                            value="{{ old("horarios.$i.hora_fin", data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '') }}"
+                            required>
+                    </div>
+
+                    <div class="col-md-12 d-flex justify-content-end mt-2">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary rounded-pill cerrar-edicion">
+                            <i class="bi bi-chevron-up me-1"></i>
+                            Contraer
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    @endforeach
+</div>
 
                     <div id="sinHorarios"
                          class="alert alert-light border text-secondary small"
@@ -2021,121 +2206,208 @@ document.addEventListener('DOMContentLoaded', function () {
     const botonAgregar = document.getElementById('agregarHorario');
     const sinHorarios = document.getElementById('sinHorarios');
 
-    if (!lista || !botonAgregar || !sinHorarios) {
-        return;
-    }
+    if (!lista || !botonAgregar || !sinHorarios) return;
 
     let siguienteIndice = {{ count(old('horarios', $profesor->horarios)) }};
 
-    function actualizarHorarios() {
+    const modalBody = document.querySelector('#editarHorariosModal .modal-body');
+
+    function actualizarNumeros() {
         const tarjetas = lista.querySelectorAll('.horario-form');
 
-        tarjetas.forEach((tarjeta, indice) => {
-            tarjeta.querySelector('.numero-horario').textContent = indice + 1;
+        tarjetas.forEach((tarjeta, index) => {
+            tarjeta.querySelector('.numero-horario').textContent = index + 1;
         });
 
         sinHorarios.style.display = tarjetas.length ? 'none' : 'block';
     }
 
+    function contraerTodos(excepto = null) {
+        lista.querySelectorAll('.horario-form').forEach(tarjeta => {
+            if (tarjeta !== excepto) {
+                tarjeta.classList.remove('expandido');
+            }
+        });
+    }
+
+    function expandir(tarjeta) {
+        contraerTodos(tarjeta);
+        tarjeta.classList.add('expandido');
+
+        setTimeout(() => {
+            tarjeta.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }, 100);
+    }
+
+    function actualizarResumen(tarjeta) {
+        const materia = tarjeta.querySelector('.campo-materia')?.value || 'Nueva materia';
+        const dia = tarjeta.querySelector('.campo-dia')?.value || 'Sin día';
+        const grupo = tarjeta.querySelector('.campo-grupo')?.value || 'Sin grupo';
+        const aula = tarjeta.querySelector('.campo-aula')?.value || 'Sin aula';
+        const inicio = tarjeta.querySelector('.campo-inicio')?.value || '--:--';
+        const fin = tarjeta.querySelector('.campo-fin')?.value || '--:--';
+
+        tarjeta.querySelector('.resumen-materia').textContent = materia;
+        tarjeta.querySelector('.resumen-dia').textContent = dia;
+        tarjeta.querySelector('.resumen-grupo').textContent = grupo;
+        tarjeta.querySelector('.resumen-aula').textContent = aula;
+        tarjeta.querySelector('.resumen-inicio').textContent = inicio;
+        tarjeta.querySelector('.resumen-fin').textContent = fin;
+    }
+
+    // Editar un horario existente.
+    lista.addEventListener('click', function (evento) {
+
+        const botonEditar = evento.target.closest('.editar-horario');
+        const botonCerrar = evento.target.closest('.cerrar-edicion');
+        const botonQuitar = evento.target.closest('.quitar-horario');
+
+        if (botonEditar) {
+            const tarjeta = botonEditar.closest('.horario-form');
+            expandir(tarjeta);
+        }
+
+        if (botonCerrar) {
+            const tarjeta = botonCerrar.closest('.horario-form');
+            tarjeta.classList.remove('expandido');
+            actualizarResumen(tarjeta);
+        }
+
+        if (botonQuitar) {
+            const tarjeta = botonQuitar.closest('.horario-form');
+
+            if (confirm('¿Deseas quitar este horario?')) {
+                tarjeta.remove();
+                actualizarNumeros();
+            }
+        }
+
+    });
+
+    // Crear un nuevo horario y enfocar automáticamente el formulario.
     botonAgregar.addEventListener('click', function () {
 
         const i = siguienteIndice++;
 
-        const tarjeta = document.createElement('div');
+        contraerTodos();
 
-        tarjeta.className = 'border rounded-4 p-3 mb-3 horario-form';
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'horario-form nuevo expandido';
 
         tarjeta.innerHTML = `
             <input type="hidden" name="horarios[${i}][id]" value="">
 
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <strong>
-                    Horario <span class="numero-horario"></span>
-                </strong>
+            <div class="horario-resumen">
 
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
-                    <i class="bi bi-trash me-1"></i>
-                    Quitar
-                </button>
+                <div class="horario-resumen-info">
+                    <div class="horario-resumen-titulo">
+                        <span class="numero-horario"></span>.
+                        <span class="resumen-materia">Nueva materia</span>
+                    </div>
+
+                    <div class="horario-resumen-detalle">
+                        <span class="resumen-dia">Sin día</span>
+                        <span>Grupo: <span class="resumen-grupo">Sin grupo</span></span>
+                        <span>Aula: <span class="resumen-aula">Sin aula</span></span>
+                    </div>
+                </div>
+
+                <div class="horario-resumen-horas">
+                    <span class="resumen-inicio">--:--</span> -
+                    <span class="resumen-fin">--:--</span>
+                </div>
+
+                <div class="horario-acciones">
+                    <span class="badge text-bg-success">Nuevo</span>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+
             </div>
 
-            <div class="row g-3">
+            <div class="horario-detalles">
 
-                <div class="col-md-6">
-                    <label class="form-label">Materia</label>
+                <div class="row g-3">
 
-                    <input type="text"
-                           name="horarios[${i}][materia]"
-                           class="form-control"
-                           maxlength="255"
-                           required>
+                    <div class="col-md-6">
+                        <label class="form-label">Materia</label>
+                        <input type="text"
+                               name="horarios[${i}][materia]"
+                               class="form-control campo-materia"
+                               maxlength="255"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Día</label>
+                        <select name="horarios[${i}][dia]"
+                                class="form-select campo-dia"
+                                required>
+                            <option value="">Selecciona un día</option>
+                            <option value="Lunes">Lunes</option>
+                            <option value="Martes">Martes</option>
+                            <option value="Miércoles">Miércoles</option>
+                            <option value="Jueves">Jueves</option>
+                            <option value="Viernes">Viernes</option>
+                            <option value="Sábado">Sábado</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Grupo</label>
+                        <input type="text"
+                               name="horarios[${i}][grupo]"
+                               class="form-control campo-grupo"
+                               maxlength="100"
+                               placeholder="Ej. 10D, 3A, 5B"
+                               pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Edificio</label>
+                        <input type="text"
+                               name="horarios[${i}][edificio]"
+                               class="form-control"
+                               maxlength="100">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Aula</label>
+                        <input type="text"
+                               name="horarios[${i}][aula]"
+                               class="form-control campo-aula"
+                               maxlength="100">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Hora de inicio</label>
+                        <input type="time"
+                               name="horarios[${i}][hora_inicio]"
+                               class="form-control campo-inicio"
+                               required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Hora de fin</label>
+                        <input type="time"
+                               name="horarios[${i}][hora_fin]"
+                               class="form-control campo-fin"
+                               required>
+                    </div>
+
                 </div>
 
-                <div class="col-md-6">
-                    <label class="form-label">Día</label>
-
-                    <select name="horarios[${i}][dia]"
-                            class="form-select"
-                            required>
-
-                        <option value="">Selecciona un día</option>
-                        <option value="Lunes">Lunes</option>
-                        <option value="Martes">Martes</option>
-                        <option value="Miércoles">Miércoles</option>
-                        <option value="Jueves">Jueves</option>
-                        <option value="Viernes">Viernes</option>
-                        <option value="Sábado">Sábado</option>
-
-                    </select>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Grupo</label>
-
-                    <input type="text"
-                           name="horarios[${i}][grupo]"
-                           class="form-control"
-                           maxlength="100"
-                           placeholder="Ej. 10D, 3A, 5B"
-                           pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                           title="Ingresa letras y números, por ejemplo: 10D">
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Edificio</label>
-
-                    <input type="text"
-                           name="horarios[${i}][edificio]"
-                           class="form-control"
-                           maxlength="100">
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Aula</label>
-
-                    <input type="text"
-                           name="horarios[${i}][aula]"
-                           class="form-control"
-                           maxlength="100">
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Hora Inicio</label>
-
-                    <input type="time"
-                           name="horarios[${i}][hora_inicio]"
-                           class="form-control"
-                           required>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Hora Fin</label>
-
-                    <input type="time"
-                           name="horarios[${i}][hora_fin]"
-                           class="form-control"
-                           required>
+                <div class="text-end mt-3">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary rounded-pill cerrar-edicion">
+                        <i class="bi bi-chevron-up me-1"></i>
+                        Contraer
+                    </button>
                 </div>
 
             </div>
@@ -2143,159 +2415,61 @@ document.addEventListener('DOMContentLoaded', function () {
 
         lista.appendChild(tarjeta);
 
-        actualizarHorarios();
+        actualizarNumeros();
+
+        expandir(tarjeta);
+
+        setTimeout(() => {
+            tarjeta.querySelector('.campo-materia')?.focus();
+        }, 450);
+
     });
 
-    lista.addEventListener('click', function (evento) {
+    // Actualizar el resumen cuando se editen los campos.
+    lista.addEventListener('input', function (evento) {
+        const tarjeta = evento.target.closest('.horario-form');
 
-        const boton = evento.target.closest('.quitar-horario');
-
-        if (boton) {
-            boton.closest('.horario-form').remove();
-
-            actualizarHorarios();
-        }
+        if (tarjeta) actualizarResumen(tarjeta);
     });
 
-    actualizarHorarios();
+    lista.addEventListener('change', function (evento) {
+        const tarjeta = evento.target.closest('.horario-form');
+
+        if (tarjeta) actualizarResumen(tarjeta);
+    });
+
+    // Al abrir el modal, todos los horarios empiezan contraídos.
+    const modal = document.getElementById('editarHorariosModal');
+
+    modal?.addEventListener('show.bs.modal', function () {
+        contraerTodos();
+    });
+
+    actualizarNumeros();
+
 });
 </script>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const lista = document.getElementById('listaHorarios');
-    const botonAgregar = document.getElementById('agregarHorario');
-    const sinHorarios = document.getElementById('sinHorarios');
-
-    let siguienteIndice = {{ count(old('horarios', $profesor->horarios)) }};
-
-    function actualizarHorarios() {
-        const tarjetas = lista.querySelectorAll('.horario-form');
-
-        tarjetas.forEach((tarjeta, indice) => {
-            tarjeta.querySelector('.numero-horario').textContent = indice + 1;
-        });
-
-        sinHorarios.style.display = tarjetas.length ? 'none' : 'block';
-    }
-
-    botonAgregar.addEventListener('click', function () {
-        const i = siguienteIndice++;
-
-        const tarjeta = document.createElement('div');
-        tarjeta.className = 'border rounded-4 p-3 mb-3 horario-form';
-
-        tarjeta.innerHTML = `
-            <input type="hidden" name="horarios[${i}][id]" value="">
-
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <strong>Horario <span class="numero-horario"></span></strong>
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
-                    <i class="bi bi-trash me-1"></i> Quitar
-                </button>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label">Materia</label>
-                    <input type="text" name="horarios[${i}][materia]"
-                           class="form-control" maxlength="255" >
-                </div>
-<div class="col-md-6">
-    <label class="form-label">Día</label>
-
-    <select name="horarios[${i}][dia]"
-            class="form-select"
-            required>
-
-        <option value="">Selecciona un día</option>
-        <option value="Lunes">Lunes</option>
-        <option value="Martes">Martes</option>
-        <option value="Miércoles">Miércoles</option>
-        <option value="Jueves">Jueves</option>
-        <option value="Viernes">Viernes</option>
-        <option value="Sábado">Sábado</option>
-
-    </select>
-</div>
-            <div class="col-md-6">
-                <label class="form-label">Grupo</label>
-                <input
-                    type="text"
-                    name="horarios[${i}][grupo]"
-                    class="form-control"
-                    maxlength="100"
-                    placeholder="Ej. 10D, 3A, 5B"
-                    pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                    title="Ingresa letras y números, por ejemplo: 10D"
-                >
-            </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Edificio</label>
-                    <input type="text" name="horarios[${i}][edificio]"
-                           class="form-control" maxlength="100">
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Aula</label>
-                    <input type="text" name="horarios[${i}][aula]"
-                           class="form-control" maxlength="100">
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Hora Inicio</label>
-                    <input type="time" name="horarios[${i}][hora_inicio]"
-                           class="form-control" >
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Hora Fin</label>
-                    <input type="time" name="horarios[${i}][hora_fin]"
-                           class="form-control" >
-                </div>
-            </div>
-        `;
-
-        lista.appendChild(tarjeta);
-        actualizarHorarios();
-    });
-
-    lista.addEventListener('click', function (evento) {
-        const boton = evento.target.closest('.quitar-horario');
-
-        if (boton) {
-            boton.closest('.horario-form').remove();
-            actualizarHorarios();
-        }
-    });
-
-    actualizarHorarios();
-
-    @if($errors->any())
-        if (window.bootstrap) {
-            bootstrap.Modal.getOrCreateInstance(
-                document.getElementById('editarProfesorModal')
-            ).show();
-        }
-    @endif
-});
-</script>
-
-{{-- Reabrir el modal si la validación falla --}}
+{{-- Reabrir el modal correspondiente si la validación falla --}}
 @if($errors->any())
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const modal = document.getElementById('editarProfesorModal');
+            if (!window.bootstrap) return;
 
-            if (modal && window.bootstrap) {
+            const formulario = @json(old('formulario'));
+
+            const modalId = formulario === 'horarios'
+                ? 'editarHorariosModal'
+                : 'editarPerfilModal';
+
+            const modal = document.getElementById(modalId);
+
+            if (modal) {
                 bootstrap.Modal.getOrCreateInstance(modal).show();
             }
         });
     </script>
 @endif
-
 
 <script>
     // Actualiza las tarjetas cada minuto para reflejar la hora actual.
