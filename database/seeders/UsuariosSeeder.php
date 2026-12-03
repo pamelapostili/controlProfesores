@@ -34,5 +34,15 @@ class UsuariosSeeder extends Seeder
                 'rol' => 'profesor',
             ]
         );
+
+        
+        User::updateOrCreate(
+            ['email' => 'rosa@gmail.com'],
+            [
+                'name' => 'Rosa Ramirez',
+                'password' => Hash::make('rosa123'),
+                'rol' => 'alumno',
+            ]
+        );
     }
 }

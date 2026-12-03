@@ -5,6 +5,7 @@ use App\Http\Controllers\ProfesorPanelController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\GeolocalizacionProfesorController;
+use App\Http\Controllers\AsistenteController;
 Route::get('/', function () {
     return redirect()->route('login');
 })->name('inicio.publico');
@@ -103,5 +104,11 @@ Route::patch('/profesor/horarios', [ProfesorPanelController::class, 'actualizarH
         'destroy'
     ])->name('profile.destroy');
 });
+
+    Route::middleware('auth')->group(function () {
+        Route::post('/asistente/preguntar', [AsistenteController::class, 'preguntar'])
+            ->middleware('throttle:20,1')
+            ->name('asistente.preguntar');
+    });
 
 require __DIR__.'/auth.php';
