@@ -164,14 +164,13 @@
                                 <div class="col-6 border-end">
                                     <div class="meta-label">Entrada</div>
                                     <div class="meta-value">
-                                        {{ $profesor->entrada?->format('H:i') ?? 'No disponible' }}
-                                    </div>
+{{ $profesor->entrada ? \Carbon\Carbon::parse($profesor->entrada)->format('H:i') : 'No disponible' }}                                    </div>
                                 </div>
 
                                 <div class="col-6 ps-3">
                                     <div class="meta-label">Salida</div>
                                     <div class="meta-value">
-                                        {{ $profesor->salida?->format('H:i') ?? 'No disponible' }}
+                                        {{ $profesor->salida ? \Carbon\Carbon::parse($profesor->salida)->format('H:i') : 'No disponible' }}
                                     </div>
                                 </div>
                             </div>
