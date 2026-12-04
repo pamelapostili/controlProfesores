@@ -144,6 +144,10 @@ public function actualizar(Request $request)
 /**
  * Actualizar únicamente los horarios y grupos.
  */
+
+/**
+ * Actualizar únicamente los horarios y grupos.
+ */
 public function actualizarHorarios(Request $request)
 {
     $usuario = $request->user();
@@ -221,24 +225,63 @@ public function actualizarHorarios(Request $request)
 
     $horarios = $datos['horarios'] ?? [];
 
-    // Comprobar que la hora final sea posterior a la inicial.
+    // ============================================
+    // 1. VALIDAR JORNADA LABORAL
+    // ============================================
+
+    if (!$profesor->entrada || !$profesor->salida) {
+        throw ValidationException::withMessages([
+            'horarios' =>
+                'No tienes configurada tu jornada laboral. Actualiza tu perfil antes de registrar horarios.',
+        ]);
+    }
+
+    $entradaJornada = \Illuminate\Support\Carbon::parse(
+        $profesor->entrada
+    )->format('H:i');
+
+    $salidaJornada = \Illuminate\Support\Carbon::parse(
+        $profesor->salida
+    )->format('H:i');
+
     foreach ($horarios as $indice => $horario) {
-        if ($horario['hora_fin'] <= $horario['hora_inicio']) {
+
+        $inicio = $horario['hora_inicio'];
+        $fin = $horario['hora_fin'];
+
+        // La hora final debe ser posterior a la inicial.
+        if ($fin <= $inicio) {
             throw ValidationException::withMessages([
                 "horarios.$indice.hora_fin" =>
                     'La hora de fin debe ser posterior a la hora de inicio.',
             ]);
         }
+
+        // El horario no puede comenzar antes de la entrada
+        // ni terminar después de la salida.
+        if (
+            $inicio < $entradaJornada ||
+            $fin > $salidaJornada
+        ) {
+            $jornada = "de {$entradaJornada} a {$salidaJornada}";
+
+            throw ValidationException::withMessages([
+                "horarios.$indice.hora_inicio" =>
+                    "La materia \"{$horario['materia']}\" está fuera de tu jornada laboral ({$jornada}). El horario debe comenzar y terminar dentro de ese intervalo.",
+            ]);
+        }
     }
 
-    // Obtener los IDs de los horarios existentes enviados.
+    // ============================================
+    // 2. VALIDAR IDS RECIBIDOS
+    // ============================================
+
     $idsRecibidos = collect($horarios)
         ->pluck('id')
         ->filter(fn ($id) => filled($id))
         ->map(fn ($id) => (int) $id)
         ->values();
 
-    // Verificar que los IDs no estén repetidos.
     if ($idsRecibidos->unique()->count() !== $idsRecibidos->count()) {
         throw ValidationException::withMessages([
             'horarios' => 'No puedes enviar horarios duplicados.',
@@ -256,6 +299,37 @@ public function actualizarHorarios(Request $request)
             'horarios' => 'Uno de los horarios no pertenece a tu perfil.',
         ]);
     }
+
+    // ============================================
+    // 3. VALIDAR EMPALMES ENTRE HORARIOS
+    // ============================================
+
+    for ($i = 0; $i < count($horarios); $i++) {
+
+        for ($j = $i + 1; $j < count($horarios); $j++) {
+
+            $a = $horarios[$i];
+            $b = $horarios[$j];
+
+            if ($a['dia'] !== $b['dia']) {
+                continue;
+            }
+
+            if (
+                $a['hora_inicio'] < $b['hora_fin'] &&
+                $a['hora_fin'] > $b['hora_inicio']
+            ) {
+                throw ValidationException::withMessages([
+                    "horarios.$j.hora_inicio" =>
+                        "La materia \"{$b['materia']}\" se empalma con \"{$a['materia']}\". Modifica el horario para evitar coincidencias.",
+                ]);
+            }
+        }
+    }
+
+    // ============================================
+    // 4. GUARDAR CAMBIOS EN UNA TRANSACCIÓN
+    // ============================================
 
     DB::transaction(function () use (
         $profesor,
@@ -296,12 +370,16 @@ public function actualizarHorarios(Request $request)
             ];
 
             if ($id) {
+
                 $profesor->horarios()
                     ->whereKey($id)
                     ->firstOrFail()
                     ->update($datosHorario);
+
             } else {
+
                 $profesor->horarios()->create($datosHorario);
+
             }
         }
     });
@@ -310,4 +388,5 @@ public function actualizarHorarios(Request $request)
         ->route('profesor.panel')
         ->with('success', 'Tus horarios y grupos se actualizaron correctamente.');
 }
+
 }

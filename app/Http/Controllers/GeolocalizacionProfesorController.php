@@ -10,8 +10,8 @@ class GeolocalizacionProfesorController extends Controller
     private const UTP_LATITUD = 19.058474;
     private const UTP_LONGITUD = -98.151620;
 
-    // Radio máximo de seguimiento: 5 metros
-    private const RADIO_MAXIMO = 5;
+    // Radio máximo de seguimiento: 200 metros
+    private const RADIO_MAXIMO = 200;
 
     /**
      * Obtener el profesor autenticado.
@@ -88,10 +88,10 @@ class GeolocalizacionProfesorController extends Controller
         }
 
         // Determinar el estatus según la distancia.
-        if ($distancia <= 2.5) {
+        if ($distancia <= 100) {
             $estatus = 'en_universidad';
         } else {
-            $estatus = 'cerca';
+            $estatus = 'Está Cerca';
         }
 
         // Guardar únicamente ubicaciones dentro del radio.

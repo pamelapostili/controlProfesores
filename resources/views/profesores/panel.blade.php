@@ -1226,7 +1226,7 @@
                     @else
                         <div class="fw-bold">Sin Más Clases</div>
                         <small class="text-secondary">
-                            No quedan clases posteriores
+                            No quedan clases posteriores por hoy
                         </small>
                     @endif
                 </div>
@@ -2133,20 +2133,20 @@
                                value="{{ old("horarios.$i.hora_inicio", data_get($horario, 'hora_inicio') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_inicio'))->format('H:i') : '') }}"
                                required>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Hora Fin</label>
-                        <input type="time"
-                            name="horarios[{{ $i }}][hora_fin]"
-                            class="form-control campo-fin"
-                            value="{{ old("horarios.$i.hora_fin", data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '') }}"
-                            required>
 
-                        <div class="col-12">
-                            <div class="invalid-feedback error-empalme d-block" style="display: none !important;"></div>
-                        </div>
-                    </div>
+<div class="col-md-4">
+    <label class="form-label">Hora Fin</label>
+    <input type="time"
+           name="horarios[{{ $i }}][hora_fin]"
+           class="form-control campo-fin"
+           value="{{ old("horarios.$i.hora_fin", data_get($horario, 'hora_fin') ? \Illuminate\Support\Carbon::parse(data_get($horario, 'hora_fin'))->format('H:i') : '') }}"
+           required>
+</div>
 
-                    
+<div class="col-12">
+    <div class="error-empalme" style="display:none;"></div>
+</div>                   
+
                     <div class="col-md-12 d-flex justify-content-end mt-2">
                         <button type="button"
                                 class="btn btn-sm btn-outline-secondary rounded-pill cerrar-edicion">
@@ -2234,6 +2234,19 @@ document.addEventListener('DOMContentLoaded', function () {
     
 
     const modalBody = document.querySelector('#editarHorariosModal .modal-body');
+
+    // Jornada laboral configurada para el profesor.
+    const horaEntradaJornada = @json(
+        $profesor->entrada
+            ? \Illuminate\Support\Carbon::parse($profesor->entrada)->format('H:i')
+            : null
+    );
+
+    const horaSalidaJornada = @json(
+        $profesor->salida
+            ? \Illuminate\Support\Carbon::parse($profesor->salida)->format('H:i')
+            : null
+    );
 
     function actualizarNumeros() {
         const tarjetas = lista.querySelectorAll('.horario-form');
@@ -2415,6 +2428,10 @@ document.addEventListener('DOMContentLoaded', function () {
                                required>
                     </div>
 
+<div class="col-12">
+    <div class="error-empalme" style="display:none;"></div>
+</div>                  
+
                 </div>
 
                 <div class="text-end mt-3">
@@ -2455,20 +2472,20 @@ formularioHorarios?.addEventListener('submit', function (e) {
     const tarjetas = [...lista.querySelectorAll('.horario-form')];
     const horarios = [];
 
-    // Limpiar errores anteriores
-    tarjetas.forEach(tarjeta => {
+// Limpiar errores anteriores
+tarjetas.forEach(tarjeta => {
 
-        tarjeta.querySelectorAll('.is-invalid').forEach(campo => {
-            campo.classList.remove('is-invalid');
-        });
-
-        const error = tarjeta.querySelector('.error-empalme');
-
-        if (error) {
-            error.textContent = '';
-            error.style.setProperty('display', 'none', 'important');
-        }
+    tarjeta.querySelectorAll('.is-invalid').forEach(campo => {
+        campo.classList.remove('is-invalid');
     });
+
+    const error = tarjeta.querySelector('.error-empalme');
+
+    if (error) {
+        error.textContent = '';
+        error.style.display = 'none';
+    }
+});
 
     const convertirMinutos = hora => {
         const [horas, minutos] = hora.split(':').map(Number);
@@ -2520,6 +2537,61 @@ formularioHorarios?.addEventListener('submit', function (e) {
             }
 
             fin.focus();
+            return;
+        }
+
+        if (!horaEntradaJornada || !horaSalidaJornada) {
+
+            e.preventDefault();
+            expandir(tarjeta);
+
+            inicio.classList.add('is-invalid');
+            fin.classList.add('is-invalid');
+
+            if (error) {
+                error.textContent =
+                    'No tienes configurada tu jornada laboral. Actualiza tu perfil antes de registrar horarios.';
+
+                error.style.setProperty('display', 'block', 'important');
+            }
+
+            inicio.focus();
+            return;
+        }
+
+        const entradaMinutos = convertirMinutos(horaEntradaJornada);
+        const salidaMinutos = convertirMinutos(horaSalidaJornada);
+
+        // El horario debe comenzar dentro de la jornada
+        // y terminar antes o exactamente a la hora de salida.
+        if (
+            inicioMinutos < entradaMinutos ||
+            finMinutos > salidaMinutos
+        ) {
+
+            e.preventDefault();
+
+            expandir(tarjeta);
+
+            inicio.classList.add('is-invalid');
+            fin.classList.add('is-invalid');
+
+            // Crear el contenedor del error si es un horario nuevo.
+            let errorJornada = tarjeta.querySelector('.error-empalme');
+
+            if (!errorJornada) {
+                errorJornada = document.createElement('div');
+                errorJornada.className = 'invalid-feedback error-empalme d-block';
+
+                fin.closest('.col-md-4').appendChild(errorJornada);
+            }
+
+            errorJornada.textContent =
+                `El horario debe estar dentro de tu jornada laboral: ${horaEntradaJornada} a ${horaSalidaJornada}.`;
+
+            errorJornada.style.setProperty('display', 'block', 'important');
+
+            inicio.focus();
             return;
         }
 
@@ -2706,7 +2778,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!contenedorMapa || typeof L === 'undefined') return;
 
     const UTP = [19.058474, -98.151620];
-    const RADIO_MAXIMO = 300;
+    const RADIO_MAXIMO = 200;
     const urlActivar = @json(route('profesor.ubicacion.activar'));
     const urlActualizar = @json(route('profesor.ubicacion.actualizar'));
     const urlDetener = @json(route('profesor.ubicacion.detener'));
@@ -2736,8 +2808,7 @@ document.addEventListener('DOMContentLoaded', function () {
         fillColor: '#9caf72',
         fillOpacity: 0.12,
         weight: 2
-    }).addTo(mapa).bindPopup('Zona de referencia: 5 metros');
-
+    }).addTo(mapa).bindPopup(`Zona de referencia: ${RADIO_MAXIMO} metros`);
     function calcularDistancia(lat1, lon1, lat2, lon2) {
         const radioTierra = 6371000;
         const rad = valor => valor * Math.PI / 180;
@@ -2811,8 +2882,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 precision: precision
             });
             const estatus = resultado.estatus_geografico || resultado.estatus ||
-                (metros <= 100 ? 'en_universidad' : metros <= 500 ? 'cerca' : metros <= RADIO_MAXIMO ? 'por_llegar' : 'fuera_zona');
-            mostrarEstado(estatus);
+                (metros <= 100 ? 'en_universidad' : 'Está Cerca');
+            mostrarState(estatus);
 
             if (metros <= RADIO_MAXIMO) {
                 actualizarMarcador(lat, lon);
@@ -2822,7 +2893,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         } catch (error) {
             estado.textContent = error.message;
-            if (metros <= RADIO_MAXIMO) actualizarMarcador(lat, lon);
         } finally {
             enviando = false;
         }
@@ -2925,7 +2995,7 @@ async function recuperarSeguimiento() {
         } else {
             botonActivar.disabled = false;
             botonDetener.disabled = true;
-            estado.textContent = 'GPS apagado';
+            estado.textContent = 'GPS Apagado';
         }
 
     } catch (error) {
