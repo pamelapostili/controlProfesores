@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Models\Profesor;
+use App\Models\Grupo;
 
 
 #[Fillable(['name', 'email', 'password'])]
@@ -36,5 +37,10 @@ class User extends Authenticatable
     public function profesor(): BelongsTo
     {
         return $this->belongsTo(Profesor::class);
+    }
+
+    public function grupo(): BelongsTo
+    {
+        return $this->belongsTo(Grupo::class);
     }
 }
