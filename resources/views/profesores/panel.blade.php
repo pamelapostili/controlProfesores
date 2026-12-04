@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'CP. UTP - Profesor')
+@section('title', 'Control de Profesores UTP')
 
 @section('content')
 
