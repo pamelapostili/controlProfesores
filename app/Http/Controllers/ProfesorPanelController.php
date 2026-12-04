@@ -16,6 +16,7 @@ class ProfesorPanelController extends Controller
      */
 
 
+
 public function index(Request $request)
 {
     $usuario = $request->user();
@@ -23,9 +24,6 @@ public function index(Request $request)
     $profesor = Profesor::where('email', $usuario->email)
         ->with(['horarios', 'asignaciones.grupo'])
         ->firstOrFail();
-
-    // Calcular el estatus laboral automáticamente.
-    $profesor->estatus_automatico = $profesor->calcularEstatusLaboral();
 
     $notificaciones = $usuario->notifications()
         ->latest()
@@ -42,6 +40,7 @@ public function index(Request $request)
         'notificacionesNoLeidas'
     ));
 }
+
 
 /**
  * Actualizar únicamente perfil, fotografía y jornada.

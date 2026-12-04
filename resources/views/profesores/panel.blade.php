@@ -1276,6 +1276,7 @@
                         {{ $profesor->departamento ?: 'Departamento No Asignado' }}
                     </p>
 
+
 @php
     $estatusCodigo = $profesor->estatus_automatico_codigo;
 
@@ -1291,6 +1292,7 @@
     <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
     {{ $profesor->estatus_automatico }}
 </span>
+
                 </div>
 
 
@@ -2858,46 +2860,56 @@ document.addEventListener('DOMContentLoaded', function () {
         mapa.setView(posicion, 16);
     }
 
-    async function procesarUbicacion(posicion) {
-        const lat = posicion.coords.latitude;
-        const lon = posicion.coords.longitude;
-        const precision = posicion.coords.accuracy;
-        const metros = calcularDistancia(lat, lon, UTP[0], UTP[1]);
+async function procesarUbicacion(posicion) {
+    const lat = posicion.coords.latitude;
+    const lon = posicion.coords.longitude;
+    const precision = posicion.coords.accuracy;
 
-        distancia.textContent = metros >= 1000
-            ? (metros / 1000).toFixed(2) + ' km'
-            : Math.round(metros) + ' m';
+    const metros = calcularDistancia(
+        lat,
+        lon,
+        UTP[0],
+        UTP[1]
+    );
 
-        // Se envía al servidor para que calcule el estado. El backend debe evitar
-        // guardar latitud/longitud cuando la persona está fuera de 500 metros.
-        const ahora = Date.now();
-        if (ahora - ultimaActualizacion < 10000 || enviando) return;
-        ultimaActualizacion = ahora;
-        enviando = true;
+    distancia.textContent = metros >= 1000
+        ? (metros / 1000).toFixed(2) + ' km'
+        : Math.round(metros) + ' m';
 
-        try {
-            const resultado = await solicitar(urlActualizar, {
-                latitud: lat,
-                longitud: lon,
-                precision: precision
-            });
-            const estatus = resultado.estatus_geografico || resultado.estatus ||
-                (metros <= 100 ? 'en_universidad' : 'Está Cerca');
-            mostrarState(estatus);
+    const ahora = Date.now();
 
-            if (metros <= RADIO_MAXIMO) {
-                actualizarMarcador(lat, lon);
-            } else if (marcadorProfesor) {
-                mapa.removeLayer(marcadorProfesor);
-                marcadorProfesor = null;
-            }
-        } catch (error) {
-            estado.textContent = error.message;
-        } finally {
-            enviando = false;
-        }
+    if (ahora - ultimaActualizacion < 10000 || enviando) {
+        return;
     }
 
+    ultimaActualizacion = ahora;
+    enviando = true;
+
+    try {
+        const resultado = await solicitar(urlActualizar, {
+            latitud: lat,
+            longitud: lon,
+            precision: precision
+        });
+
+        if (resultado.estatus_geografico) {
+            mostrarEstado(resultado.estatus_geografico);
+        }
+
+        if (metros <= RADIO_MAXIMO) {
+            actualizarMarcador(lat, lon);
+        } else if (marcadorProfesor) {
+            mapa.removeLayer(marcadorProfesor);
+            marcadorProfesor = null;
+        }
+
+    } catch (error) {
+        estado.textContent = error.message;
+
+    } finally {
+        enviando = false;
+    }
+}
     function errorUbicacion(error) {
         const mensajes = {
             1: 'Da Acceso a GPS',
@@ -3004,7 +3016,7 @@ async function recuperarSeguimiento() {
 }
 
 recuperarSeguimiento();
-    setTimeout(() => mapa.invalidateSize(), 300);
+    setTimeout(() => mapa.invalidateSize(), 200);
 });
 </script>
 

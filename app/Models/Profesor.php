@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -48,11 +47,15 @@ class Profesor extends Model
     const UTP_LATITUD = 19.058474;
     const UTP_LONGITUD = -98.151620;
 
-    // Radio permitido para considerar que está dentro de la UTP.
-    const RADIO_UTP = 300;
+    // Radio máximo permitido para considerar al profesor en la UTP.
+    const RADIO_UTP = 200;
 
-    // Una ubicación se considera reciente si tiene máximo 5 minutos.
+    // Tiempo máximo para considerar vigente una ubicación GPS.
     const MINUTOS_UBICACION_RECIENTE = 5;
+
+    // ==========================================
+    // RELACIONES
+    // ==========================================
 
     public function horarios(): HasMany
     {
@@ -69,9 +72,10 @@ class Profesor extends Model
         return $this->hasOne(User::class);
     }
 
-    /**
-     * Calcula la distancia entre el profesor y la UTP en metros.
-     */
+    // ==========================================
+    // DISTANCIA GPS
+    // ==========================================
+
     public function calcularDistanciaUtp(): ?float
     {
         if ($this->latitud === null || $this->longitud === null) {
@@ -86,18 +90,19 @@ class Profesor extends Model
         $dLat = deg2rad($this->latitud - self::UTP_LATITUD);
         $dLon = deg2rad($this->longitud - self::UTP_LONGITUD);
 
-        $a = sin($dLat / 2) * sin($dLat / 2)
+        $a = sin($dLat / 2) ** 2
             + cos($lat1) * cos($lat2)
-            * sin($dLon / 2) * sin($dLon / 2);
+            * sin($dLon / 2) ** 2;
 
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
 
         return $radioTierra * $c;
     }
 
-    /**
-     * Comprueba que la ubicación GPS esté actualizada.
-     */
+    // ==========================================
+    // VALIDAR UBICACIÓN GPS
+    // ==========================================
+
     public function tieneUbicacionReciente(): bool
     {
         if (
@@ -109,15 +114,21 @@ class Profesor extends Model
         }
 
         return $this->ubicacion_actualizada_en
-            ->greaterThanOrEqualTo(now()->subMinutes(self::MINUTOS_UBICACION_RECIENTE));
+            ->greaterThanOrEqualTo(
+                now()->subMinutes(self::MINUTOS_UBICACION_RECIENTE)
+            );
     }
 
-    /**
-     * Devuelve el estado geográfico del profesor.
-     */
+    // ==========================================
+    // ESTATUS GEOGRÁFICO
+    // ==========================================
+
     public function getEstatusGeograficoAttribute(): string
     {
-        if (!$this->tieneUbicacionReciente()) {
+        if (
+            !$this->seguimiento_activo ||
+            !$this->tieneUbicacionReciente()
+        ) {
             return 'ubicacion_no_disponible';
         }
 
@@ -132,9 +143,10 @@ class Profesor extends Model
             : 'fuera_zona';
     }
 
-    /**
-     * Comprueba si el profesor tiene una clase en este momento.
-     */
+    // ==========================================
+    // VALIDAR SI TIENE CLASE ACTUAL
+    // ==========================================
+
     public function tieneClaseActual(): bool
     {
         $dias = [
@@ -151,68 +163,121 @@ class Profesor extends Model
         $horaActual = now()->format('H:i');
 
         return $this->horarios()
-            ->whereRaw('LOWER(dia) = ?', [Str::lower($diaActual)])
+            ->whereRaw('LOWER(dia) = ?', [
+                Str::lower($diaActual)
+            ])
             ->where('hora_inicio', '<=', $horaActual)
             ->where('hora_fin', '>', $horaActual)
             ->exists();
     }
 
-    /**
-     * Código automático del estatus.
-     */
+    // ==========================================
+    // CALCULAR ESTATUS LABORAL
+    // ==========================================
+
+    public function calcularEstatusLaboral(): string
+    {
+        if (!$this->entrada || !$this->salida) {
+            return 'Sin jornada configurada';
+        }
+
+        $horaActual = now()->format('H:i');
+
+        $entrada = substr((string) $this->entrada, 0, 5);
+        $salida = substr((string) $this->salida, 0, 5);
+
+        if ($horaActual < $entrada) {
+            return 'Fuera de jornada';
+        }
+
+        if ($horaActual >= $salida) {
+            return 'Fin Jornada';
+        }
+
+        return $this->tieneClaseActual()
+            ? 'En Clase'
+            : 'Libre';
+    }
+
+    // ==========================================
+    // ESTATUS AUTOMÁTICO COMBINADO
+    // ==========================================
+
     public function getEstatusAutomaticoCodigoAttribute(): string
     {
-        // Sin ubicación reciente no podemos confirmar su disponibilidad.
+        // 1. GPS apagado o ubicación desactualizada.
         if ($this->estatus_geografico === 'ubicacion_no_disponible') {
             return 'ubicacion_no_disponible';
         }
 
-        // Fuera del radio de la UTP.
+        // 2. Profesor fuera del radio permitido.
         if ($this->estatus_geografico === 'fuera_zona') {
             return 'no_disponible';
         }
 
-        // Dentro de la UTP: revisar su horario.
-        return $this->tieneClaseActual()
-            ? 'en_clase'
-            : 'disponible';
+        // 3. Revisar jornada laboral.
+        $estatusLaboral = $this->calcularEstatusLaboral();
+
+        if (in_array($estatusLaboral, [
+            'Fuera de jornada',
+            'Fin Jornada',
+            'Sin jornada configurada',
+        ], true)) {
+            return 'no_disponible';
+        }
+
+        // 4. Revisar horario de clases.
+        if ($estatusLaboral === 'En Clase') {
+            return 'en_clase';
+        }
+
+        // 5. Está dentro de la UTP, en jornada y sin clase.
+        return 'disponible';
     }
 
-    /**
-     * Texto que se muestra en las vistas.
-     */
+    // ==========================================
+    // TEXTO DEL ESTATUS AUTOMÁTICO
+    // ==========================================
+
     public function getEstatusAutomaticoAttribute(): string
     {
         return match ($this->estatus_automatico_codigo) {
-            'en_clase' => 'En clase',
+            'en_clase' => 'En Clase',
             'disponible' => 'Disponible',
-            'no_disponible' => 'No disponible',
+            'no_disponible' => 'Fuera de Zona o No Disponible',
             'ubicacion_no_disponible' => 'Ubicación No Disponible',
             default => 'Ubicación No Disponible',
         };
     }
 
+    // ==========================================
+    // ETIQUETA DEL ESTATUS GEOGRÁFICO
+    // ==========================================
+
     public function getEstatusGeograficoLabelAttribute(): string
     {
         return match ($this->estatus_geografico) {
-            'en_universidad' => 'En la UTP',
-            'fuera_zona' => 'Fuera de la UTP',
+            'en_universidad' => 'Dentro de la Universidad',
+            'fuera_zona' => 'Fuera de la Universidad',
             default => 'Ubicación No Disponible',
         };
     }
 
-    // Se conservan estos atributos por compatibilidad con otras vistas.
+    // ==========================================
+    // ESTATUS ANTERIORES POR COMPATIBILIDAD
+    // ==========================================
+
     public function getEstatusLabelAttribute(): string
     {
         return match ($this->estatus) {
             'en_clase' => 'En Clase',
             'libre' => 'Libre',
-            'comida' => 'Horario de comida',
-            'por_llegar' => 'Ya no tarda en llegar',
-            'ya_se_fue' => 'Ya se fue',
+            'comida' => 'Horario Comida',
+            'por_llegar' => 'Por Llegar',
+            'ya_se_fue' => 'Ya se Fue',
             'cerca' => 'Está cerca',
-            'ubicado' => 'Ubicado en edificio',
-            default => 'Sin información',
+            'ubicado' => 'Ubicado en...',
+            default => 'Sin Información',
         };
     }
 
@@ -229,30 +294,4 @@ class Profesor extends Model
             default => 'status-default',
         };
     }
-
-    /**
- * Calcular el estatus laboral según la jornada y las clases.
- */
-public function calcularEstatusLaboral(): string
-{
-    if (!$this->entrada || !$this->salida) {
-        return 'Sin jornada configurada';
-    }
-
-    $horaActual = now()->format('H:i');
-    $entrada = substr((string) $this->entrada, 0, 5);
-    $salida = substr((string) $this->salida, 0, 5);
-
-    if ($horaActual < $entrada) {
-        return 'Fuera de jornada';
-    }
-
-    if ($horaActual >= $salida) {
-        return 'Fin Jornada';
-    }
-
-    $tieneClase = $this->tieneClaseActual();
-
-    return $tieneClase ? 'En Clase' : 'Libre';
-}
 }
