@@ -6,13 +6,6 @@ use Illuminate\Http\JsonResponse;
 
 class GeolocalizacionProfesorController extends Controller
 {
-    // Coordenadas de la Universidad Tecnológica de Puebla
-    private const UTP_LATITUD = 19.058474;
-    private const UTP_LONGITUD = -98.151620;
-
-    // Radio máximo de seguimiento: 200 metros
-    private const RADIO_MAXIMO = 200;
-
     /**
      * Obtener el profesor autenticado.
      */
@@ -33,23 +26,49 @@ class GeolocalizacionProfesorController extends Controller
 
         $profesor->update([
             'seguimiento_activo' => true,
+
+            // Eliminar información anterior para esperar una ubicación nueva.
+            'latitud' => null,
+            'longitud' => null,
+            'precision_ubicacion' => null,
+            'distancia_utp' => null,
+            'ubicacion_actualizada_en' => null,
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Ubicación Activada',
+            'message' => 'Seguimiento GPS Activado. Esperando Ubicación.',
+            'seguimiento_activo' => true,
+            'estatus_geografico' => 'ubicacion_no_disponible',
+            'estatus_automatico' => 'Ubicación No Disponible',
+            'estatus_automatico_codigo' => 'ubicacion_no_disponible',
         ]);
     }
 
     /**
-     * Recibir y guardar la ubicación del profesor.
+     * Recibir y procesar la ubicación GPS.
      */
     public function actualizar(Request $request): JsonResponse
     {
         $datos = $request->validate([
-            'latitud' => 'required|numeric|between:-90,90',
-            'longitud' => 'required|numeric|between:-180,180',
-            'precision' => 'required|numeric|min:0|max:10000',
+            'latitud' => [
+                'required',
+                'numeric',
+                'between:-90,90',
+            ],
+
+            'longitud' => [
+                'required',
+                'numeric',
+                'between:-180,180',
+            ],
+
+            'precision' => [
+                'required',
+                'numeric',
+                'min:0',
+                'max:10000',
+            ],
         ]);
 
         $profesor = $this->obtenerProfesor($request);
@@ -57,56 +76,85 @@ class GeolocalizacionProfesorController extends Controller
         if (!$profesor->seguimiento_activo) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ubicación No Activada',
+                'message' => 'El seguimiento GPS no está activado.',
             ], 403);
         }
 
         $latitud = (float) $datos['latitud'];
         $longitud = (float) $datos['longitud'];
+        $precision = (float) $datos['precision'];
 
-        $distancia = $this->calcularDistancia(
-            self::UTP_LATITUD,
-            self::UTP_LONGITUD,
+        // El modelo calcula la distancia utilizando Haversine.
+        $distancia = $profesor->calcularDistanciaUtp(
             $latitud,
             $longitud
         );
 
-        // No guardar las coordenadas si está fuera del radio.
-        if ($distancia > self::RADIO_MAXIMO) {
-
-            $profesor->update([
-                'estatus_geografico' => 'fuera_zona',
-                'distancia_utp' => (int) round($distancia),
-            ]);
-
+        if ($distancia === null) {
             return response()->json([
                 'success' => false,
-                'fuera_zona' => true,
-                'message' => 'Fuera de Rango',
-                'distancia' => (int) round($distancia),
+                'message' => 'Error GPS',
             ], 422);
         }
 
-        // Determinar el estatus según la distancia.
-        if ($distancia <= 100) {
-            $estatus = 'en_universidad';
-        } else {
-            $estatus = 'Está Cerca';
+        // ==========================================
+        // 1. FUERA DEL RADIO DE LA UTP
+        // ==========================================
+
+        if ($distancia > Profesor::RADIO_UTP) {
+
+            $profesor->update([
+                // No guardar coordenadas exactas fuera del radio.
+                'latitud' => null,
+                'longitud' => null,
+                'precision_ubicacion' => null,
+
+                // Guardar únicamente la distancia.
+                'distancia_utp' => (int) round($distancia),
+
+                // Registrar que se recibió una ubicación reciente.
+                'ubicacion_actualizada_en' => now(),
+
+                'seguimiento_activo' => true,
+            ]);
+
+            // Refrescar información del modelo.
+            $profesor->refresh();
+
+            return response()->json([
+                'success' => true,
+                'fuera_zona' => true,
+                'message' => 'Fuera de Rango',
+                'seguimiento_activo' => true,
+                'estatus_geografico' => $profesor->estatus_geografico,
+                'estatus_automatico' => $profesor->estatus_automatico,
+                'estatus_automatico_codigo' => $profesor->estatus_automatico_codigo,
+                'distancia' => (int) round($distancia),
+            ]);
         }
 
-        // Guardar únicamente ubicaciones dentro del radio.
+        // ==========================================
+        // 2. DENTRO DEL RADIO DE LA UTP
+        // ==========================================
+
         $profesor->update([
-            'latitud' => $request->latitud,
-            'longitud' => $request->longitud,
-            'precision_ubicacion' => $request->precision,
+            'latitud' => $latitud,
+            'longitud' => $longitud,
+            'precision_ubicacion' => $precision,
+            'distancia_utp' => (int) round($distancia),
             'ubicacion_actualizada_en' => now(),
             'seguimiento_activo' => true,
         ]);
 
+        $profesor->refresh();
+
         return response()->json([
             'success' => true,
             'message' => 'Ubicación Actualizada',
-            'estatus' => $estatus,
+            'seguimiento_activo' => true,
+            'estatus_geografico' => $profesor->estatus_geografico,
+            'estatus_automatico' => $profesor->estatus_automatico,
+            'estatus_automatico_codigo' => $profesor->estatus_automatico_codigo,
             'distancia' => (int) round($distancia),
         ]);
     }
@@ -120,16 +168,29 @@ class GeolocalizacionProfesorController extends Controller
 
         $profesor->update([
             'seguimiento_activo' => false,
+
+            // Eliminar las coordenadas y la distancia anteriores.
+            'latitud' => null,
+            'longitud' => null,
+            'precision_ubicacion' => null,
+            'distancia_utp' => null,
+            'ubicacion_actualizada_en' => null,
         ]);
+
+        $profesor->refresh();
 
         return response()->json([
             'success' => true,
-            'message' => 'Ubicación Detenida',
+            'message' => 'GPS Detenido.',
+            'seguimiento_activo' => false,
+            'estatus_geografico' => $profesor->estatus_geografico,
+            'estatus_automatico' => $profesor->estatus_automatico,
+            'estatus_automatico_codigo' => $profesor->estatus_automatico_codigo,
         ]);
     }
 
     /**
-     * Consultar el estado de ubicación del profesor.
+     * Consultar el estado actual del seguimiento.
      */
     public function estado(Request $request): JsonResponse
     {
@@ -137,38 +198,19 @@ class GeolocalizacionProfesorController extends Controller
 
         return response()->json([
             'seguimiento_activo' => $profesor->seguimiento_activo,
+
             'estatus_geografico' => $profesor->estatus_geografico,
+            'estatus_geografico_label' => $profesor->estatus_geografico_label,
+
+            'estatus_automatico' => $profesor->estatus_automatico,
+            'estatus_automatico_codigo' => $profesor->estatus_automatico_codigo,
+
             'distancia_utp' => $profesor->distancia_utp,
+
             'ubicacion_actualizada_en' => $profesor->ubicacion_actualizada_en,
+
             'latitud' => $profesor->latitud,
             'longitud' => $profesor->longitud,
         ]);
-    }
-
-    /**
-     * Calcular distancia entre dos coordenadas usando Haversine.
-     * El resultado se expresa en metros.
-     */
-    private function calcularDistancia(
-        float $lat1,
-        float $lon1,
-        float $lat2,
-        float $lon2
-    ): float {
-
-        $radioTierra = 6371000;
-
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLon = deg2rad($lon2 - $lon1);
-
-        $a = sin($dLat / 2) * sin($dLat / 2)
-            + cos(deg2rad($lat1))
-            * cos(deg2rad($lat2))
-            * sin($dLon / 2)
-            * sin($dLon / 2);
-
-        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-
-        return $radioTierra * $c;
     }
 }

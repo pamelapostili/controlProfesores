@@ -1283,12 +1283,16 @@
     $clasesEstatus = [
         'en_clase' => 'bg-warning-subtle text-warning',
         'disponible' => 'bg-success-subtle text-success',
+        'fuera_zona' => 'bg-danger-subtle text-danger',
         'no_disponible' => 'bg-danger-subtle text-danger',
         'ubicacion_no_disponible' => 'bg-secondary-subtle text-secondary',
     ];
 @endphp
 
-<span class="badge rounded-pill px-3 py-2 {{ $clasesEstatus[$estatusCodigo] ?? 'bg-secondary-subtle text-secondary' }}">
+<span
+    id="estatusAutomatico"
+    class="badge rounded-pill px-3 py-2 {{ $clasesEstatus[$estatusCodigo] ?? 'bg-secondary-subtle text-secondary' }}"
+>
     <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
     {{ $profesor->estatus_automatico }}
 </span>
@@ -1780,17 +1784,20 @@
                                     </div>
 
 
-                                    {{-- ESTATUS --}}
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">
-                                            Estatus Laboral Actual
-                                        </label>
+{{-- ESTATUS --}}
+<div class="col-md-6">
+    <label class="form-label fw-semibold">
+        Estatus Laboral Actual
+    </label>
 
-                                        <input type="text"
-                                               class="form-control rounded-3 bg-white"
-                                               value="{{ $profesor->estatus_automatico }}"
-                                               readonly>
-                                    </div>
+    <input
+        type="text"
+        id="estatusAutomaticoTexto"
+        class="form-control rounded-3 bg-white"
+        value="{{ $profesor->estatus_automatico }}"
+        readonly
+    >
+</div>
 
 
                                     {{-- UBICACIÓN --}}
@@ -2771,57 +2778,116 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-
 {{-- Leaflet: mapa de ubicación del profesor --}}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // ==========================================
+    // 1. CONFIGURACIÓN GENERAL
+    // ==========================================
+
     const contenedorMapa = document.getElementById('mapaProfesor');
-    if (!contenedorMapa || typeof L === 'undefined') return;
+
+    if (!contenedorMapa || typeof L === 'undefined') {
+        console.error('No se pudo inicializar Leaflet.');
+        return;
+    }
 
     const UTP = [19.058474, -98.151620];
     const RADIO_MAXIMO = 200;
+    const INTERVALO_ACTUALIZACION = 10000;
+
     const urlActivar = @json(route('profesor.ubicacion.activar'));
     const urlActualizar = @json(route('profesor.ubicacion.actualizar'));
     const urlDetener = @json(route('profesor.ubicacion.detener'));
     const urlEstado = @json(route('profesor.ubicacion.estado'));
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    const csrf = document.querySelector('meta[name="csrf-token"]')
+        ?.getAttribute('content');
 
     const botonActivar = document.getElementById('btnActivarUbicacion');
     const botonDetener = document.getElementById('btnDetenerUbicacion');
     const estado = document.getElementById('estadoUbicacion');
     const distancia = document.getElementById('distanciaUTP');
 
+    if (!botonActivar || !botonDetener || !estado || !distancia) {
+        console.error('No se encontraron los controles de ubicación.');
+        return;
+    }
+
     let seguimientoId = null;
     let marcadorProfesor = null;
     let ultimaActualizacion = 0;
     let enviando = false;
 
+    // ==========================================
+    // 2. INICIALIZAR MAPA
+    // ==========================================
+
     const mapa = L.map('mapaProfesor').setView(UTP, 15);
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'
     }).addTo(mapa);
 
-    L.marker(UTP).addTo(mapa).bindPopup('<strong>Universidad Tecnológica de Puebla</strong>');
+    L.marker(UTP)
+        .addTo(mapa)
+        .bindPopup('<strong>Universidad Tecnológica de Puebla</strong>');
+
     L.circle(UTP, {
         radius: RADIO_MAXIMO,
         color: '#6f7e49',
         fillColor: '#9caf72',
         fillOpacity: 0.12,
         weight: 2
-    }).addTo(mapa).bindPopup(`Zona de referencia: ${RADIO_MAXIMO} metros`);
+    }).addTo(mapa)
+      .bindPopup(`Zona de seguimiento: ${RADIO_MAXIMO} metros`);
+
+    // ==========================================
+    // 3. CALCULAR DISTANCIA
+    // ==========================================
+
     function calcularDistancia(lat1, lon1, lat2, lon2) {
+
         const radioTierra = 6371000;
+
         const rad = valor => valor * Math.PI / 180;
+
         const dLat = rad(lat2 - lat1);
         const dLon = rad(lon2 - lon1);
-        const a = Math.sin(dLat / 2) ** 2 +
-            Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
-        return radioTierra * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+        const a =
+            Math.sin(dLat / 2) ** 2 +
+            Math.cos(rad(lat1)) *
+            Math.cos(rad(lat2)) *
+            Math.sin(dLon / 2) ** 2;
+
+        return radioTierra * 2 *
+            Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function mostrarDistancia(metros) {
+
+        if (metros === null || metros === undefined ||
+            !Number.isFinite(Number(metros))) {
+            distancia.textContent = 'Sin Información';
+            return;
+        }
+
+        distancia.textContent = metros >= 1000
+            ? (metros / 1000).toFixed(2) + ' km'
+            : Math.round(metros) + ' m';
+    }
+
+    // ==========================================
+    // 4. COMUNICACIÓN CON LARAVEL
+    // ==========================================
+
     async function solicitar(url, datos = {}) {
+
         const respuesta = await fetch(url, {
             method: 'POST',
             headers: {
@@ -2831,193 +2897,378 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             body: JSON.stringify(datos)
         });
+
         let resultado = {};
-        try { resultado = await respuesta.json(); } catch (e) {}
-        if (!respuesta.ok) {
-            throw new Error(resultado.message || 'Error en Actualización.');
+
+        try {
+            resultado = await respuesta.json();
+        } catch (error) {
+            resultado = {};
         }
+
+        if (!respuesta.ok) {
+            throw new Error(
+                resultado.message || 'Error al actualizar la ubicación.'
+            );
+        }
+
         return resultado;
     }
 
+    // ==========================================
+    // 5. ACTUALIZAR ESTADO GEOGRÁFICO
+    // ==========================================
+
     function mostrarEstado(valor) {
+
         const etiquetas = {
             en_universidad: 'En Universidad',
-            cerca: 'Está cerca',
+            cerca: 'Cerca de Universidad',
             por_llegar: 'Por Llegar',
             fuera_zona: 'Fuera de Rango',
-            sin_ubicacion: 'Sin Información'
+            sin_ubicacion: 'Sin Información',
+            ubicacion_no_disponible: 'Ubicación No Disponible'
         };
-        estado.textContent = etiquetas[valor] || String(valor || 'Sin Información').replaceAll('_', ' ');
+
+        estado.textContent =
+            etiquetas[valor] || 'Ubicación No Disponible';
     }
 
+    // ==========================================
+    // 6. ACTUALIZAR ESTATUS LABORAL AUTOMÁTICO
+    // ==========================================
+
+    function actualizarEstatusAutomatico(resultado) {
+
+        if (!resultado.estatus_automatico_codigo) {
+            return;
+        }
+
+        const badge = document.getElementById('estatusAutomatico');
+        const campo = document.getElementById('estatusAutomaticoTexto');
+
+        const clases = {
+            en_clase: 'bg-warning-subtle text-warning',
+            disponible: 'bg-success-subtle text-success',
+            fuera_zona: 'bg-danger-subtle text-danger',
+            no_disponible: 'bg-danger-subtle text-danger',
+            ubicacion_no_disponible: 'bg-secondary-subtle text-secondary'
+        };
+
+        const codigo = resultado.estatus_automatico_codigo;
+
+        const texto = resultado.estatus_automatico ||
+            'Ubicación No Disponible';
+
+        if (badge) {
+
+            badge.className =
+                'badge rounded-pill px-3 py-2 ' +
+                (clases[codigo] || clases.ubicacion_no_disponible);
+
+            badge.innerHTML =
+                '<i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>';
+
+            badge.appendChild(document.createTextNode(texto));
+        }
+
+        if (campo) {
+            campo.value = texto;
+        }
+    }
+
+    // ==========================================
+    // 7. ACTUALIZAR MARCADOR DEL PROFESOR
+    // ==========================================
+
     function actualizarMarcador(lat, lon) {
+
         const posicion = [lat, lon];
+
         if (!marcadorProfesor) {
-            marcadorProfesor = L.marker(posicion).addTo(mapa).bindPopup('Ubicación Aprox.');
+
+            marcadorProfesor = L.marker(posicion)
+                .addTo(mapa)
+                .bindPopup('Ubicación aproximada del profesor.');
+
         } else {
+
             marcadorProfesor.setLatLng(posicion);
         }
+
         mapa.setView(posicion, 16);
     }
 
-async function procesarUbicacion(posicion) {
-    const lat = posicion.coords.latitude;
-    const lon = posicion.coords.longitude;
-    const precision = posicion.coords.accuracy;
-
-    const metros = calcularDistancia(
-        lat,
-        lon,
-        UTP[0],
-        UTP[1]
-    );
-
-    distancia.textContent = metros >= 1000
-        ? (metros / 1000).toFixed(2) + ' km'
-        : Math.round(metros) + ' m';
-
-    const ahora = Date.now();
-
-    if (ahora - ultimaActualizacion < 10000 || enviando) {
-        return;
-    }
-
-    ultimaActualizacion = ahora;
-    enviando = true;
-
-    try {
-        const resultado = await solicitar(urlActualizar, {
-            latitud: lat,
-            longitud: lon,
-            precision: precision
-        });
-
-        if (resultado.estatus_geografico) {
-            mostrarEstado(resultado.estatus_geografico);
-        }
-
-        if (metros <= RADIO_MAXIMO) {
-            actualizarMarcador(lat, lon);
-        } else if (marcadorProfesor) {
-            mapa.removeLayer(marcadorProfesor);
-            marcadorProfesor = null;
-        }
-
-    } catch (error) {
-        estado.textContent = error.message;
-
-    } finally {
-        enviando = false;
-    }
-}
-    function errorUbicacion(error) {
-        const mensajes = {
-            1: 'Da Acceso a GPS',
-            2: 'Sin Información GPS',
-            3: 'Se Agotó el Tiempo de Espera',
-        };
-        estado.textContent = mensajes[error.code] || 'Sin Información GPS';
-    }
-
-    function iniciarSeguimiento() {
-    if (!navigator.geolocation || seguimientoId !== null) return;
-
-    seguimientoId = navigator.geolocation.watchPosition(
-        procesarUbicacion,
-        errorUbicacion,
-        {
-            enableHighAccuracy: true,
-            maximumAge: 5000,
-            timeout: 15000
-        }
-    );
-
-    botonActivar.disabled = true;
-    botonDetener.disabled = false;
-    estado.textContent = 'GPS Activado';
-}
-
-botonActivar?.addEventListener('click', async function () {
-    if (!navigator.geolocation) {
-        estado.textContent = 'Da Acceso a GPS';
-        return;
-    }
-
-    if (!window.isSecureContext) {
-        estado.textContent = 'Se Requiere HTTPS o Localhost.';
-        return;
-    }
-
-    botonActivar.disabled = true;
-    estado.textContent = 'Activando GPS...';
-
-    try {
-        await solicitar(urlActivar);
-        iniciarSeguimiento();
-        setTimeout(() => mapa.invalidateSize(), 250);
-    } catch (error) {
-        estado.textContent = error.message;
-        botonActivar.disabled = false;
-    }
-});
-
-botonDetener?.addEventListener('click', async function () {
-    if (seguimientoId !== null) {
-        navigator.geolocation.clearWatch(seguimientoId);
-        seguimientoId = null;
-    }
-
-    botonDetener.disabled = true;
-
-    try {
-        await solicitar(urlDetener);
-
-        estado.textContent = 'GPS Apagado';
-        botonActivar.disabled = false;
+    function eliminarMarcador() {
 
         if (marcadorProfesor) {
             mapa.removeLayer(marcadorProfesor);
             marcadorProfesor = null;
         }
-
-    } catch (error) {
-        estado.textContent = error.message;
-        botonDetener.disabled = false;
     }
-});
 
-// Recuperar el estado del GPS al abrir o recargar el panel.
-async function recuperarSeguimiento() {
-    try {
-        const respuesta = await fetch(urlEstado, {
-            method: 'GET',
-            headers: {
-                'Accept': 'application/json'
+    // ==========================================
+    // 8. PROCESAR UBICACIÓN GPS
+    // ==========================================
+
+    async function procesarUbicacion(posicion) {
+
+        const lat = posicion.coords.latitude;
+        const lon = posicion.coords.longitude;
+        const precision = posicion.coords.accuracy;
+
+        const metros = calcularDistancia(
+            lat,
+            lon,
+            UTP[0],
+            UTP[1]
+        );
+
+        // Mostrar distancia en pantalla.
+        mostrarDistancia(metros);
+
+        // Evitar actualizaciones demasiado frecuentes.
+        const ahora = Date.now();
+
+        if (
+            ahora - ultimaActualizacion < INTERVALO_ACTUALIZACION ||
+            enviando
+        ) {
+            return;
+        }
+
+        ultimaActualizacion = ahora;
+        enviando = true;
+
+        try {
+
+            const resultado = await solicitar(urlActualizar, {
+                latitud: lat,
+                longitud: lon,
+                precision: precision
+            });
+
+            // Actualizar estatus laboral.
+            actualizarEstatusAutomatico(resultado);
+
+            // Actualizar estado geográfico.
+            if (resultado.estatus_geografico) {
+                mostrarEstado(resultado.estatus_geografico);
             }
-        });
 
-        if (!respuesta.ok) {
-            throw new Error('No se pudo consultar el estado del GPS.');
+            // Mostrar marcador solamente dentro de 200 metros.
+            if (metros <= RADIO_MAXIMO) {
+
+                actualizarMarcador(lat, lon);
+
+            } else {
+
+                eliminarMarcador();
+            }
+
+        } catch (error) {
+
+            console.error('Error al actualizar GPS:', error);
+
+            estado.textContent = error.message;
+
+        } finally {
+
+            enviando = false;
         }
-
-        const datos = await respuesta.json();
-
-        if (datos.seguimiento_activo) {
-            iniciarSeguimiento();
-        } else {
-            botonActivar.disabled = false;
-            botonDetener.disabled = true;
-            estado.textContent = 'GPS Apagado';
-        }
-
-    } catch (error) {
-        console.error(error);
     }
-}
 
-recuperarSeguimiento();
-    setTimeout(() => mapa.invalidateSize(), 200);
+    // ==========================================
+    // 9. ERRORES DEL GPS
+    // ==========================================
+
+    function errorUbicacion(error) {
+
+        const mensajes = {
+            1: 'Debes permitir el acceso al GPS.',
+            2: 'No se pudo obtener tu ubicación.',
+            3: 'Se agotó el tiempo de espera del GPS.'
+        };
+
+        estado.textContent =
+            mensajes[error.code] || 'Error al obtener ubicación GPS.';
+
+        console.error('Error de geolocalización:', error.message);
+    }
+
+    // ==========================================
+    // 10. ACTIVAR SEGUIMIENTO GPS
+    // ==========================================
+
+    function iniciarSeguimiento() {
+
+        if (!navigator.geolocation || seguimientoId !== null) {
+            return;
+        }
+
+        ultimaActualizacion = 0;
+
+        seguimientoId = navigator.geolocation.watchPosition(
+            procesarUbicacion,
+            errorUbicacion,
+            {
+                enableHighAccuracy: true,
+                maximumAge: 5000,
+                timeout: 15000
+            }
+        );
+
+        botonActivar.disabled = true;
+        botonDetener.disabled = false;
+
+        estado.textContent = 'GPS Activado';
+    }
+
+    // ==========================================
+    // 11. BOTÓN ACTIVAR
+    // ==========================================
+
+    botonActivar.addEventListener('click', async function () {
+
+        if (!navigator.geolocation) {
+
+            estado.textContent = 'Tu dispositivo no admite geolocalización.';
+            return;
+        }
+
+        if (!window.isSecureContext) {
+
+            estado.textContent = 'Se requiere HTTPS o localhost.';
+            return;
+        }
+
+        botonActivar.disabled = true;
+
+        estado.textContent = 'Activando GPS...';
+
+        try {
+
+            await solicitar(urlActivar);
+
+            iniciarSeguimiento();
+
+            setTimeout(() => mapa.invalidateSize(), 250);
+
+        } catch (error) {
+
+            estado.textContent = error.message;
+
+            botonActivar.disabled = false;
+        }
+    });
+
+    // ==========================================
+    // 12. BOTÓN DETENER
+    // ==========================================
+
+    botonDetener.addEventListener('click', async function () {
+
+        botonDetener.disabled = true;
+
+        try {
+
+            await solicitar(urlDetener);
+
+            if (seguimientoId !== null) {
+
+                navigator.geolocation.clearWatch(seguimientoId);
+                seguimientoId = null;
+            }
+
+            enviando = false;
+            ultimaActualizacion = 0;
+
+            estado.textContent = 'GPS Apagado';
+
+            botonActivar.disabled = false;
+
+            eliminarMarcador();
+
+            distancia.textContent = 'Sin Información';
+
+        } catch (error) {
+
+            estado.textContent = error.message;
+
+            botonDetener.disabled = false;
+        }
+    });
+
+    // ==========================================
+    // 13. RECUPERAR ESTADO AL ABRIR EL PANEL
+    // ==========================================
+
+    async function recuperarSeguimiento() {
+
+        try {
+
+            const respuesta = await fetch(urlEstado, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!respuesta.ok) {
+                throw new Error('No se pudo consultar el estado del GPS.');
+            }
+
+            const datos = await respuesta.json();
+
+            // Recuperar estatus laboral.
+            actualizarEstatusAutomatico(datos);
+
+            // Recuperar estado geográfico.
+            if (datos.estatus_geografico) {
+                mostrarEstado(datos.estatus_geografico);
+            }
+
+            // Recuperar distancia, si el servidor la proporciona.
+            if (datos.distancia_utp !== null &&
+                datos.distancia_utp !== undefined) {
+
+                mostrarDistancia(Number(datos.distancia_utp));
+            }
+
+            if (datos.seguimiento_activo) {
+
+                iniciarSeguimiento();
+
+            } else {
+
+                botonActivar.disabled = false;
+                botonDetener.disabled = true;
+
+                if (!datos.estatus_geografico) {
+                    estado.textContent = 'GPS Apagado';
+                }
+            }
+
+        } catch (error) {
+
+            console.error('Error al recuperar seguimiento:', error);
+
+            estado.textContent = 'No se pudo consultar el GPS.';
+        }
+    }
+
+    // ==========================================
+    // 14. INICIALIZACIÓN FINAL
+    // ==========================================
+
+    recuperarSeguimiento();
+
+    setTimeout(() => {
+        mapa.invalidateSize();
+    }, 300);
+
 });
 </script>
+
 
 @endsection

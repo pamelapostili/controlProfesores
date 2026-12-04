@@ -43,14 +43,17 @@ class Profesor extends Model
         'distancia_utp' => 'integer',
     ];
 
-    // Coordenadas de la Universidad Tecnológica de Puebla.
+    // ==========================================
+    // CONFIGURACIÓN DE LA UTP
+    // ==========================================
+
     const UTP_LATITUD = 19.058474;
     const UTP_LONGITUD = -98.151620;
 
-    // Radio máximo permitido para considerar al profesor en la UTP.
+    // Radio máximo permitido: 200 metros.
     const RADIO_UTP = 200;
 
-    // Tiempo máximo para considerar vigente una ubicación GPS.
+    // Tiempo máximo de vigencia de la ubicación GPS.
     const MINUTOS_UBICACION_RECIENTE = 5;
 
     // ==========================================
@@ -73,22 +76,27 @@ class Profesor extends Model
     }
 
     // ==========================================
-    // DISTANCIA GPS
+    // CALCULAR DISTANCIA GPS
     // ==========================================
 
-    public function calcularDistanciaUtp(): ?float
-    {
-        if ($this->latitud === null || $this->longitud === null) {
+    public function calcularDistanciaUtp(
+        ?float $latitud = null,
+        ?float $longitud = null
+    ): ?float {
+        $latitud = $latitud ?? $this->latitud;
+        $longitud = $longitud ?? $this->longitud;
+
+        if ($latitud === null || $longitud === null) {
             return null;
         }
 
         $radioTierra = 6371000;
 
         $lat1 = deg2rad(self::UTP_LATITUD);
-        $lat2 = deg2rad($this->latitud);
+        $lat2 = deg2rad($latitud);
 
-        $dLat = deg2rad($this->latitud - self::UTP_LATITUD);
-        $dLon = deg2rad($this->longitud - self::UTP_LONGITUD);
+        $dLat = deg2rad($latitud - self::UTP_LATITUD);
+        $dLon = deg2rad($longitud - self::UTP_LONGITUD);
 
         $a = sin($dLat / 2) ** 2
             + cos($lat1) * cos($lat2)
@@ -105,11 +113,7 @@ class Profesor extends Model
 
     public function tieneUbicacionReciente(): bool
     {
-        if (
-            $this->latitud === null ||
-            $this->longitud === null ||
-            !$this->ubicacion_actualizada_en
-        ) {
+        if (!$this->ubicacion_actualizada_en) {
             return false;
         }
 
@@ -132,15 +136,28 @@ class Profesor extends Model
             return 'ubicacion_no_disponible';
         }
 
-        $distancia = $this->calcularDistanciaUtp();
+        $distancia = $this->distancia_utp;
+
+        if ($distancia === null) {
+            $distancia = $this->calcularDistanciaUtp();
+        }
 
         if ($distancia === null) {
             return 'ubicacion_no_disponible';
         }
 
-        return $distancia <= self::RADIO_UTP
-            ? 'en_universidad'
-            : 'fuera_zona';
+        // Más de 200 metros: fuera de la zona.
+        if ($distancia > self::RADIO_UTP) {
+            return 'fuera_zona';
+        }
+
+        // Hasta 100 metros: dentro de la universidad.
+        if ($distancia <= 100) {
+            return 'en_universidad';
+        }
+
+        // Más de 100 y hasta 200 metros: cerca.
+        return 'cerca';
     }
 
     // ==========================================
@@ -210,9 +227,9 @@ class Profesor extends Model
             return 'ubicacion_no_disponible';
         }
 
-        // 2. Profesor fuera del radio permitido.
+        // 2. Profesor fuera del radio máximo de la UTP.
         if ($this->estatus_geografico === 'fuera_zona') {
-            return 'no_disponible';
+            return 'fuera_zona';
         }
 
         // 3. Revisar jornada laboral.
@@ -226,12 +243,12 @@ class Profesor extends Model
             return 'no_disponible';
         }
 
-        // 4. Revisar horario de clases.
+        // 4. Revisar si tiene clase actualmente.
         if ($estatusLaboral === 'En Clase') {
             return 'en_clase';
         }
 
-        // 5. Está dentro de la UTP, en jornada y sin clase.
+        // 5. Está dentro del radio, en jornada y sin clase.
         return 'disponible';
     }
 
@@ -241,13 +258,21 @@ class Profesor extends Model
 
     public function getEstatusAutomaticoAttribute(): string
     {
-        return match ($this->estatus_automatico_codigo) {
+        $estatus = match ($this->estatus_automatico_codigo) {
             'en_clase' => 'En Clase',
             'disponible' => 'Disponible',
-            'no_disponible' => 'Fuera de Zona o No Disponible',
+            'fuera_zona' => 'Fuera de Rango',
+            'no_disponible' => 'No Disponible',
             'ubicacion_no_disponible' => 'Ubicación No Disponible',
             default => 'Ubicación No Disponible',
         };
+
+        // Agregar cercanía sin modificar el estado laboral.
+        if ($this->estatus_geografico === 'cerca') {
+            $estatus .= ' · Cerca de la UTP';
+        }
+
+        return $estatus;
     }
 
     // ==========================================
@@ -257,8 +282,9 @@ class Profesor extends Model
     public function getEstatusGeograficoLabelAttribute(): string
     {
         return match ($this->estatus_geografico) {
-            'en_universidad' => 'Dentro de la Universidad',
-            'fuera_zona' => 'Fuera de la Universidad',
+            'en_universidad' => 'Dentro de Universidad',
+            'cerca' => 'Está Cerca',
+            'fuera_zona' => 'Fuera de Universidad',
             default => 'Ubicación No Disponible',
         };
     }
