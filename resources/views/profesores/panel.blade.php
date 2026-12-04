@@ -3229,11 +3229,24 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Recuperar distancia, si el servidor la proporciona.
-            if (datos.distancia_utp !== null &&
-                datos.distancia_utp !== undefined) {
+if (datos.distancia_utp !== null &&
+    datos.distancia_utp !== undefined) {
 
-                mostrarDistancia(Number(datos.distancia_utp));
-            }
+    mostrarDistancia(Number(datos.distancia_utp));
+}
+
+if (
+    datos.seguimiento_activo &&
+    datos.latitud !== null &&
+    datos.longitud !== null
+) {
+    actualizarMarcador(
+        Number(datos.latitud),
+        Number(datos.longitud)
+    );
+} else {
+    eliminarMarcador();
+}
 
             if (datos.seguimiento_activo) {
 

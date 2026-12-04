@@ -164,57 +164,71 @@ class Profesor extends Model
     // VALIDAR SI TIENE CLASE ACTUAL
     // ==========================================
 
-    public function tieneClaseActual(): bool
-    {
-        $dias = [
-            0 => 'Domingo',
-            1 => 'Lunes',
-            2 => 'Martes',
-            3 => 'Miércoles',
-            4 => 'Jueves',
-            5 => 'Viernes',
-            6 => 'Sábado',
-        ];
+// ==========================================
+// OBTENER LA CLASE ACTUAL
+// ==========================================
 
-        $diaActual = $dias[now()->dayOfWeek];
-        $horaActual = now()->format('H:i');
+public function claseActual()
+{
+    $diaActual = Str::ascii(
+        Str::lower(now()->locale('es')->dayName)
+    );
 
-        return $this->horarios()
-            ->whereRaw('LOWER(dia) = ?', [
-                Str::lower($diaActual)
-            ])
-            ->where('hora_inicio', '<=', $horaActual)
-            ->where('hora_fin', '>', $horaActual)
-            ->exists();
+    $horaActual = now()->format('H:i');
+
+    return $this->horarios()->get()->first(function ($horario) use (
+        $diaActual,
+        $horaActual
+    ) {
+        $diaHorario = Str::ascii(
+            Str::lower(trim($horario->dia))
+        );
+
+        $inicio = substr((string) $horario->hora_inicio, 0, 5);
+        $fin = substr((string) $horario->hora_fin, 0, 5);
+
+        return $diaHorario === $diaActual
+            && $horaActual >= $inicio
+            && $horaActual < $fin;
+    });
+}
+
+// ==========================================
+// VALIDAR SI TIENE CLASE ACTUAL
+// ==========================================
+
+public function tieneClaseActual(): bool
+{
+    return $this->claseActual() !== null;
+}
+
+// ==========================================
+// CALCULAR ESTATUS LABORAL
+// ==========================================
+
+public function calcularEstatusLaboral(): string
+{
+    if (!$this->entrada || !$this->salida) {
+        return 'Sin jornada configurada';
     }
 
-    // ==========================================
-    // CALCULAR ESTATUS LABORAL
-    // ==========================================
+    $horaActual = now()->format('H:i');
 
-    public function calcularEstatusLaboral(): string
-    {
-        if (!$this->entrada || !$this->salida) {
-            return 'Sin jornada configurada';
-        }
+    $entrada = substr((string) $this->entrada, 0, 5);
+    $salida = substr((string) $this->salida, 0, 5);
 
-        $horaActual = now()->format('H:i');
-
-        $entrada = substr((string) $this->entrada, 0, 5);
-        $salida = substr((string) $this->salida, 0, 5);
-
-        if ($horaActual < $entrada) {
-            return 'Fuera de jornada';
-        }
-
-        if ($horaActual >= $salida) {
-            return 'Fin Jornada';
-        }
-
-        return $this->tieneClaseActual()
-            ? 'En Clase'
-            : 'Libre';
+    if ($horaActual < $entrada) {
+        return 'Fuera de Jornada Laboral';
     }
+
+    if ($horaActual >= $salida) {
+        return 'Fin Jornada';
+    }
+
+    return $this->tieneClaseActual()
+        ? 'En Clase'
+        : 'Libre';
+}    
 
     // ==========================================
     // ESTATUS AUTOMÁTICO COMBINADO
@@ -236,7 +250,7 @@ class Profesor extends Model
         $estatusLaboral = $this->calcularEstatusLaboral();
 
         if (in_array($estatusLaboral, [
-            'Fuera de jornada',
+            'Fuera de Jornada Laboral',
             'Fin Jornada',
             'Sin jornada configurada',
         ], true)) {

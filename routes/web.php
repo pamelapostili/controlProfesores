@@ -34,6 +34,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/estado', 'estado')
                 ->name('estado');
         });
+Route::get(
+    '/profesores/{profesor}/estado',
+    [ProfesorController::class, 'estadoActual']
+)
+->middleware('role:alumno')
+->name('profesores.estado');
+
     // Redirige a la pantalla correspondiente según el rol.
     Route::get('/dashboard', function () {
         $usuario = Auth::user();

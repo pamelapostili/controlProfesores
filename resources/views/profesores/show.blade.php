@@ -92,11 +92,6 @@
                                     <i class="bi bi-building"></i>
                                     {{ $profesor->departamento ?: 'Departamento No Especificado' }}
                                 </p>
-
-                                <span class="status-pill {{ $profesor->estatus_class }} position-static">
-                                    <span class="punto-estatus"></span>
-                                    {{ $profesor->estatus_label }}
-                                </span>
                             </div>
                         </div>
                     </div>
@@ -183,31 +178,58 @@
                             <p>Estado y ubicación del profesor</p>
                         </div>
                     </div>
+{{-- ESTATUS AUTOMÁTICO DEL PROFESOR --}}
+<div class="situacion-panel">
 
-                    <div class="situacion-panel">
-                        <span class="dato-etiqueta">Estatus Laboral Actual</span>
+    <span class="dato-etiqueta">Estatus</span>
 
-                        <div class="situacion-estatus">
-                            <span class="punto-estatus"></span>
-                            <strong>{{ $profesor->estatus_label }}</strong>
-                        </div>
+    <div class="situacion-estatus">
+        <span class="status-pill estado-ubicacion-no-disponible"
+              id="estadoBadge">
 
-                        <p class="text-secondary mb-0 mt-2">
-                            {{ $profesor->estatus_detalle ?: 'No hay información adicional disponible.' }}
-                        </p>
-                    </div>
+            <span class="punto-estatus"></span>
 
-                    <div class="dato-perfil">
-                        <div class="dato-icono">
-                            <i class="bi bi-geo-alt-fill"></i>
-                        </div>
-                        <div>
-                            <span class="dato-etiqueta">Ubicación</span>
-                            <div class="dato-valor">
-                                {{ $profesor->ubicacion ?: 'No Especificada' }}
-                            </div>
-                        </div>
-                    </div>
+            <strong id="estatusProfesor">
+                {{ $profesor->estatus_automatico }}
+            </strong>
+
+        </span>
+    </div>
+
+    {{-- Materia que está impartiendo actualmente --}}
+    <div class="detalle-clase-actual mt-3">
+        <span class="dato-etiqueta">Actividad Actual</span>
+
+        <p id="detalleEstatusProfesor" class="mb-0">
+            Consultando Horario Actual...
+        </p>
+    </div>
+
+    {{-- Última actualización del GPS --}}
+    <small id="ultimaActualizacion"
+           class="text-secondary d-block mt-3">
+        Consultando Ubicación/Estatus...
+    </small>
+
+</div>
+
+{{-- UBICACIÓN GEOGRÁFICA --}}
+<div class="dato-perfil">
+
+    <div class="dato-icono">
+        <i class="bi bi-geo-alt-fill"></i>
+    </div>
+
+    <div>
+        <span class="dato-etiqueta">Ubicación del Profesor</span>
+
+        <div class="dato-valor" id="ubicacionProfesor">
+            {{ $profesor->estatus_geografico_label }}
+        </div>
+    </div>
+
+</div>                   
+
 
                     <div class="dato-perfil">
                         <div class="dato-icono">
@@ -258,7 +280,7 @@
 
                         <span class="contador-clases">
                             {{ $profesor->horarios->count() }}
-                            {{ $profesor->horarios->count() === 1 ? 'clase' : 'clases' }}
+                            {{ $profesor->horarios->count() === 1 ? 'Clase' : 'Clases' }}
                         </span>
                     </div>
 
@@ -326,7 +348,7 @@
                                             </article>
                                         @empty
                                             <div class="sin-clase-dia">
-                                                Sin clases este día
+                                                Sin Clases Asignadas
                                             </div>
                                         @endforelse
                                     </div>
@@ -905,5 +927,262 @@ document.addEventListener('DOMContentLoaded', function () {
         grid-template-columns: 1fr;
     }
 }
+/* ==========================================
+   ESTATUS AUTOMÁTICO DEL PROFESOR
+========================================== */
+
+.situacion-estatus {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 14px;
+    border-radius: 30px;
+    font-size: .85rem;
+    font-weight: 700;
+    transition: all .25s ease;
+}
+
+.status-pill strong {
+    font-weight: 800;
+}
+
+.punto-estatus {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* En clase */
+.estado-en-clase {
+    color: #856404;
+    background: #fff3cd;
+    border: 1px solid #ffe69c;
+}
+
+/* Disponible */
+.estado-disponible {
+    color: #276738;
+    background: #dff3e4;
+    border: 1px solid #b7dfc1;
+}
+
+/* Fuera del radio permitido */
+.estado-fuera-zona {
+    color: #b02a37;
+    background: #f8d7da;
+    border: 1px solid #f1aeb5;
+}
+
+/* Fuera de jornada o no disponible */
+.estado-no-disponible {
+    color: #842029;
+    background: #f8d7da;
+    border: 1px solid #f1aeb5;
+}
+
+/* GPS apagado o sin ubicación reciente */
+.estado-ubicacion-no-disponible {
+    color: #59616a;
+    background: #e9ecef;
+    border: 1px solid #ced4da;
+}
+
+/* Detalle de la clase actual */
+.detalle-clase-actual {
+    padding-top: 12px;
+    border-top: 1px solid #e5e9dc;
+}
+
+#detalleEstatusProfesor {
+    color: #555d4c;
+    font-size: .88rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#ultimaActualizacion {
+    font-size: .73rem;
+}
+
+.estado-fuera-zona {
+    color: #b02a37;
+    background: #f8d7da;
+}
+
+.estado-no-disponible {
+    color: #842029;
+    background: #f8d7da;
+}
+
+.estado-ubicacion-no-disponible {
+    color: #59616a;
+    background: #e9ecef;
+}
 </style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ==========================================
+    // 1. ELEMENTOS DE LA VISTA
+    // ==========================================
+
+    const urlEstado = @json(route('profesores.estado', $profesor->id));
+
+    const badge = document.getElementById('estadoBadge');
+    const estatus = document.getElementById('estatusProfesor');
+    const detalle = document.getElementById('detalleEstatusProfesor');
+    const ubicacion = document.getElementById('ubicacionProfesor');
+    const actualizacion = document.getElementById('ultimaActualizacion');
+
+    if (!badge || !estatus || !detalle || !ubicacion || !actualizacion) {
+        console.error('No se encontraron los elementos del estatus del profesor.');
+        return;
+    }
+
+    // ==========================================
+    // 2. CLASES VISUALES
+    // ==========================================
+
+    const clasesEstatus = {
+        en_clase: 'estado-en-clase',
+        disponible: 'estado-disponible',
+        fuera_zona: 'estado-fuera-zona',
+        no_disponible: 'estado-no-disponible',
+        ubicacion_no_disponible: 'estado-ubicacion-no-disponible'
+    };
+
+    // ==========================================
+    // 3. CONSULTAR ESTADO EN LARAVEL
+    // ==========================================
+
+    async function consultarEstadoProfesor() {
+
+        try {
+
+            const respuesta = await fetch(urlEstado, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                cache: 'no-store'
+            });
+
+            if (!respuesta.ok) {
+                throw new Error('No se pudo consultar el estado del profesor.');
+            }
+
+            const datos = await respuesta.json();
+
+            // ==========================================
+            // 4. ESTATUS LABORAL
+            // ==========================================
+
+            estatus.textContent = datos.estatus || 'No disponible';
+
+            badge.className = 'status-pill ' +
+                (clasesEstatus[datos.estatus_codigo] ||
+                 'estado-ubicacion-no-disponible');
+
+            // ==========================================
+            // 5. CLASE ACTUAL
+            // ==========================================
+
+            if (datos.clase_actual) {
+
+                const clase = datos.clase_actual;
+
+                let texto = 'Impartiendo: ' + clase.materia;
+
+                if (clase.hora_inicio && clase.hora_fin) {
+                    texto += ` | ${clase.hora_inicio} - ${clase.hora_fin}`;
+                }
+
+                if (clase.edificio) {
+                    texto += ' | Edificio: ' + clase.edificio;
+                }
+
+                if (clase.aula) {
+                    texto += ' | Aula: ' + clase.aula;
+                }
+
+                detalle.textContent = texto;
+
+            } else {
+
+                detalle.textContent =
+                    datos.detalle || 'No tiene una clase en este momento.';
+
+            }
+
+            // ==========================================
+            // 6. UBICACIÓN GEOGRÁFICA
+            // ==========================================
+
+            let textoUbicacion =
+                datos.estatus_geografico_label ||
+                'Ubicación No Disponible';
+
+            if (
+                datos.distancia_utp !== null &&
+                datos.distancia_utp !== undefined
+            ) {
+                textoUbicacion +=
+                    ` · A ${datos.distancia_utp} metros de la UTP`;
+            }
+
+            ubicacion.textContent = textoUbicacion;
+
+            // ==========================================
+            // 7. ÚLTIMA ACTUALIZACIÓN GPS
+            // ==========================================
+
+            if (datos.ubicacion_actualizada_en) {
+
+                actualizacion.textContent =
+                    'Última actualización GPS: ' +
+                    datos.ubicacion_actualizada_en;
+
+            } else if (datos.seguimiento_activo) {
+
+                actualizacion.textContent =
+                    'GPS activado. Esperando una nueva ubicación...';
+
+            } else {
+
+                actualizacion.textContent =
+                    'El profesor no tiene seguimiento GPS activo.';
+
+            }
+
+        } catch (error) {
+
+            console.error('Error actualizando estatus:', error);
+
+            actualizacion.textContent =
+                'No se pudo actualizar la información. Reintentando...';
+
+        }
+    }
+
+    // ==========================================
+    // 8. ACTUALIZACIÓN AUTOMÁTICA
+    // ==========================================
+
+    consultarEstadoProfesor();
+
+    setInterval(consultarEstadoProfesor, 5000);
+
+});
+</script>
 @endsection

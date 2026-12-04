@@ -214,4 +214,67 @@ public function show(Request $request, Profesor $profesor)
 
     return view('profesores.show', compact('profesor'));
 }
+public function estadoActual(Request $request, Profesor $profesor)
+{
+    $alumno = $request->user();
+
+    // Verificar que el alumno pertenezca al grupo
+    // que tiene asignado a este profesor.
+    if ($alumno && $alumno->rol === 'alumno') {
+        $tieneAcceso = $profesor->asignaciones()
+            ->where('grupo_id', $alumno->grupo_id)
+            ->exists();
+
+        abort_unless($tieneAcceso, 403);
+    }
+
+    // Obtener información actualizada desde Railway.
+    $profesor->refresh();
+
+    $clase = $profesor->claseActual();
+
+    return response()->json([
+        'success' => true,
+
+        'seguimiento_activo' => $profesor->seguimiento_activo,
+
+        'estatus_codigo' => $profesor->estatus_automatico_codigo,
+
+        'estatus' => $profesor->estatus_automatico,
+
+        'estatus_geografico' => $profesor->estatus_geografico,
+
+        'estatus_geografico_label' =>
+            $profesor->estatus_geografico_label,
+
+        'distancia_utp' => $profesor->distancia_utp,
+
+        'ubicacion_actualizada_en' =>
+            $profesor->ubicacion_actualizada_en
+                ? $profesor->ubicacion_actualizada_en->format('H:i:s')
+                : null,
+
+        'clase_actual' => $clase ? [
+            'materia' => $clase->materia,
+            'dia' => $clase->dia,
+            'hora_inicio' => substr(
+                (string) $clase->hora_inicio,
+                0,
+                5
+            ),
+            'hora_fin' => substr(
+                (string) $clase->hora_fin,
+                0,
+                5
+            ),
+            'edificio' => $clase->edificio,
+            'aula' => $clase->aula,
+        ] : null,
+
+        'detalle' => $clase
+            ? 'Clase actual: ' . $clase->materia
+            : $profesor->calcularEstatusLaboral(),
+    ]);
+}
+
 }
