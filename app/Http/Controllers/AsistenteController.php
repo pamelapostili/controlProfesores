@@ -11,7 +11,8 @@ use Throwable;
 
 class AsistenteController extends Controller
 {
-     public function __construct(
+    
+    public function __construct(
         private readonly AsistenteIAService $asistenteIA,
         private readonly AsistenteConsultasService $consultas
     ) {}
@@ -23,12 +24,15 @@ class AsistenteController extends Controller
         $mensaje = trim($request->validated()['mensaje']);
         $ahora = now('America/Mexico_City')->toDateTimeString();
 
+        // Obtener al usuario autenticado una sola vez.
+        $usuario = $request->user();
+
         try {
             // Primero intentar utilizar Gemini.
             $respuesta = $this->asistenteIA->responder(
                 mensajeUsuario: $mensaje,
                 fechaHoraActual: $ahora,
-                usuario: $request->user()
+                usuario: $usuario
             );
 
             return response()->json([
@@ -45,10 +49,11 @@ class AsistenteController extends Controller
             ]);
 
             try {
-                // Consultar directamente la base de datos.
+                // El respaldo también recibe al usuario autenticado.
                 $respuestaAlternativa = $this->consultas->responderSinIA(
                     $mensaje,
-                    $ahora
+                    $ahora,
+                    $usuario
                 );
 
                 if ($respuestaAlternativa !== null) {
@@ -63,6 +68,7 @@ class AsistenteController extends Controller
 
                 Log::error('También falló el respaldo local del asistente.', [
                     'message' => $errorRespaldo->getMessage(),
+                    'tipo' => get_class($errorRespaldo),
                 ]);
             }
 

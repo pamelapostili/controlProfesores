@@ -3,6 +3,48 @@
 @section('title', $profesor->nombre)
 
 @section('content')
+@php
+    $diasSemana = [
+        'lunes'     => 'Lunes',
+        'martes'    => 'Martes',
+        'miercoles' => 'Miércoles',
+        'jueves'    => 'Jueves',
+        'viernes'   => 'Viernes',
+        'sabado'    => 'Sábado',
+    ];
+
+    $normalizarDia = function ($dia) {
+        $limpio = \Illuminate\Support\Str::of((string) $dia)
+            ->lower()
+            ->ascii()
+            ->trim()
+            ->toString();
+
+        return match ($limpio) {
+            'lun', 'lunes' => 'lunes',
+            'mar', 'martes' => 'martes',
+            'mie', 'mier', 'miercoles' => 'miercoles',
+            'jue', 'jueves' => 'jueves',
+            'vie', 'viernes' => 'viernes',
+            'sab', 'sabado' => 'sabado',
+            default => $limpio,
+        };
+    };
+
+    $horariosPorDia = collect($diasSemana)->mapWithKeys(fn ($label, $key) => [$key => collect()]);
+
+    foreach ($profesor->horarios as $horario) {
+        $claveDia = $normalizarDia($horario->dia ?? '');
+        if ($horariosPorDia->has($claveDia)) {
+            $horariosPorDia[$claveDia]->push($horario);
+        }
+    }
+
+    $horariosPorDia = $horariosPorDia->map(function ($items) {
+        return $items->sortBy(fn ($item) => $item->hora_inicio ?? '99:99:99')->values();
+    });
+@endphp
+
 <div class="pagina-profesores">
     <div class="contenido-profesores">
 
@@ -13,11 +55,6 @@
                 <i class="bi bi-arrow-left"></i>
                 Volver
             </a>
-
-            {{-- <span class="text-secondary small">
-                <i class="bi bi-person-vcard"></i>
-                Perfil de Profesor
-            </span> --}}
         </div>
 
         {{-- Encabezado del perfil --}}
@@ -204,7 +241,7 @@
                 </div>
             </div>
 
-            {{-- Columna de horarios --}}
+            {{-- Columna de horarios semanales --}}
             <div class="col-lg-8">
                 <div class="detail-box">
 
@@ -214,8 +251,8 @@
                                 <i class="bi bi-calendar3"></i>
                             </div>
                             <div>
-                                <h2>Horario de Clases</h2>
-                                <p>Consulta las materias, aulas y horas de tu profesor</p>
+                                <h2>Horario Semanal de Clases</h2>
+                                <p>Distribución por día, hora, edificio y aula</p>
                             </div>
                         </div>
 
@@ -225,7 +262,6 @@
                         </span>
                     </div>
 
-                    {{-- Buscador de horarios --}}
                     @if($profesor->horarios->isNotEmpty())
                         <div class="buscador-horarios mb-4">
                             <i class="bi bi-search"></i>
@@ -234,74 +270,76 @@
                                 id="buscarHorario"
                                 placeholder="Buscar materia, día, edificio o aula..."
                                 autocomplete="off"
-                                aria-label="Buscar en el horario"
+                                aria-label="Buscar en el horario semanal"
                             >
                         </div>
-                    @endif
 
-                    <div id="listaHorarios">
-                        @forelse($profesor->horarios as $horario)
-                            <article
-                                class="schedule schedule-dinamico"
-                                data-search="{{ \Illuminate\Support\Str::lower(
-                                    ($horario->dia ?? '') . ' ' .
-                                    ($horario->materia ?? '') . ' ' .
-                                    ($horario->edificio ?? '') . ' ' .
-                                    ($horario->aula ?? '') . ' ' .
-                                    ($horario->tipo ?? '')
-                                ) }}"
-                            >
-                                <div class="row align-items-center g-3">
-
-                                    <div class="col-md-2 col-sm-3">
-                                        <div class="dia-horario">
-                                            <i class="bi bi-calendar"></i>
-                                            <span>{{ $horario->dia }}</span>
-                                        </div>
+                        <div id="horarioSemanal" class="horario-semanal-grid">
+                            @foreach($diasSemana as $claveDia => $nombreDia)
+                                @php $clasesDia = $horariosPorDia[$claveDia] ?? collect(); @endphp
+                                <div class="columna-dia" data-dia-col="{{ $claveDia }}">
+                                    <div class="encabezado-dia">
+                                        <span>{{ $nombreDia }}</span>
+                                        <span class="badge-dia">{{ $clasesDia->count() }}</span>
                                     </div>
 
-                                    <div class="col-md-6 col-sm-9">
-                                        <h3 class="materia-horario">
-                                            {{ $horario->materia }}
-                                        </h3>
+                                    <div class="cuerpo-dia">
+                                        @forelse($clasesDia as $horario)
+                                            <article
+                                                class="clase-semanal"
+                                                data-search="{{ \Illuminate\Support\Str::lower(
+                                                    $nombreDia . ' ' .
+                                                    ($horario->dia ?? '') . ' ' .
+                                                    ($horario->materia ?? '') . ' ' .
+                                                    ($horario->edificio ?? '') . ' ' .
+                                                    ($horario->aula ?? '') . ' ' .
+                                                    ($horario->tipo ?? '')
+                                                ) }}"
+                                            >
+                                                <div class="horas-clase-sem">
+                                                    <i class="bi bi-clock"></i>
+                                                    {{ $horario->hora_inicio ? substr($horario->hora_inicio, 0, 5) : '--:--' }}
+                                                    –
+                                                    {{ $horario->hora_fin ? substr($horario->hora_fin, 0, 5) : '--:--' }}
+                                                </div>
 
-                                        <div class="ubicacion-horario">
-                                            <span>
-                                                <i class="bi bi-building"></i>
-                                                {{ $horario->edificio ?: 'No Especificado' }}
-                                            </span>
+                                                <h3 class="materia-clase-sem">
+                                                    {{ $horario->materia }}
+                                                </h3>
 
-                                            <span>
-                                                <i class="bi bi-door-closed"></i>
-                                                Aula {{ $horario->aula ?: 'Sin Asignar' }}
-                                            </span>
-                                        </div>
-                                    </div>
+                                                <div class="meta-clase-sem">
+                                                    <span>
+                                                        <i class="bi bi-building"></i>
+                                                        {{ $horario->edificio ?: 'No Especificado' }}
+                                                    </span>
+                                                    <span>
+                                                        <i class="bi bi-door-closed"></i>
+                                                        Aula {{ $horario->aula ?: 'Sin Asignar' }}
+                                                    </span>
+                                                </div>
 
-                                    <div class="col-md-4 text-md-end">
-                                        <div class="horas-clase">
-                                            <i class="bi bi-clock"></i>
-                                            {{ $horario->hora_inicio ? substr($horario->hora_inicio, 0, 5) : '--:--' }}
-                                            –
-                                            {{ $horario->hora_fin ? substr($horario->hora_fin, 0, 5) : '--:--' }}
-                                        </div>
-
-                                        @if($horario->tipo)
-                                            <span class="tipo-clase">
-                                                {{ $horario->tipo }}
-                                            </span>
-                                        @endif
+                                                @if($horario->tipo)
+                                                    <span class="tipo-clase mt-2">
+                                                        {{ $horario->tipo }}
+                                                    </span>
+                                                @endif
+                                            </article>
+                                        @empty
+                                            <div class="sin-clase-dia">
+                                                Sin clases este día
+                                            </div>
+                                        @endforelse
                                     </div>
                                 </div>
-                            </article>
-                        @empty
-                            <div class="estado-vacio">
-                                <i class="bi bi-calendar-x"></i>
-                                <h3>Sin horarios registrados</h3>
-                                <p>Este profesor todavía no tiene clases registradas.</p>
-                            </div>
-                        @endforelse
-                    </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="estado-vacio">
+                            <i class="bi bi-calendar-x"></i>
+                            <h3>Sin horarios registrados</h3>
+                            <p>Este profesor todavía no tiene clases registradas.</p>
+                        </div>
+                    @endif
 
                     <div id="horariosSinResultados" class="estado-vacio d-none">
                         <i class="bi bi-search"></i>
@@ -324,7 +362,7 @@
     </div>
 </div>
 
-{{-- Filtro dinámico de horarios --}}
+{{-- Filtro dinámico semanal --}}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const buscador = document.getElementById('buscarHorario');
@@ -333,32 +371,37 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-    const horarios = document.querySelectorAll('.schedule-dinamico');
+    const columnasDia = document.querySelectorAll('.columna-dia');
+    const tarjetas = document.querySelectorAll('.clase-semanal');
     const mensajeVacio = document.getElementById('horariosSinResultados');
 
     buscador.addEventListener('input', function () {
         const texto = buscador.value.trim().toLocaleLowerCase('es');
-        let visibles = 0;
+        let totalVisibles = 0;
 
-        horarios.forEach(function (horario) {
-            const contenido = (horario.dataset.search || '')
-                .toLocaleLowerCase('es');
-
-            const coincide = contenido.includes(texto);
-
-            horario.classList.toggle('d-none', !coincide);
-
+        tarjetas.forEach(function (tarjeta) {
+            const contenido = (tarjeta.dataset.search || '').toLocaleLowerCase('es');
+            const coincide = texto === '' || contenido.includes(texto);
+            tarjeta.classList.toggle('d-none', !coincide);
             if (coincide) {
-                visibles++;
+                totalVisibles++;
             }
         });
 
-        mensajeVacio.classList.toggle('d-none', visibles > 0);
+        columnasDia.forEach(function (col) {
+            if (texto === '') {
+                col.classList.remove('d-none');
+                return;
+            }
+            const visiblesEnDia = col.querySelectorAll('.clase-semanal:not(.d-none)').length;
+            col.classList.toggle('d-none', visiblesEnDia === 0);
+        });
+
+        mensajeVacio.classList.toggle('d-none', totalVisibles > 0);
     });
 });
 </script>
 
-{{-- Estilos exclusivos del detalle --}}
 <style>
 .pagina-profesores {
     width: 100%;
@@ -659,87 +702,114 @@ document.addEventListener('DOMContentLoaded', function () {
     box-shadow: 0 0 0 3px rgba(111, 126, 73, .10);
 }
 
-.schedule-dinamico {
-    padding: 20px;
-    margin-bottom: 13px;
-    background: #fff;
-    border: 1px solid #e8ebdf;
-    border-radius: 16px;
-    transition: background .2s, border-color .2s, transform .2s;
+/* Cuadrícula semanal */
+.horario-semanal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
 }
 
-.schedule-dinamico:hover {
-    background: #fbfcf8;
-    border-color: #cfd7be;
-    transform: translateY(-2px);
-}
-
-.dia-horario {
+.columna-dia {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-height: 70px;
-    padding: 10px;
-    color: #5d703e;
-    background: #edf1e4;
-    border-radius: 13px;
-    font-size: .85rem;
-    font-weight: 800;
-    text-align: center;
-    overflow-wrap: anywhere;
+    background: #fafbf8;
+    border: 1px solid #e8ebdf;
+    border-radius: 16px;
+    overflow: hidden;
 }
 
-.dia-horario i {
-    font-size: 1.2rem;
-}
-
-.materia-horario {
-    margin: 0 0 9px;
-    color: #2d3228;
-    font-size: 1rem;
-    font-weight: 800;
-    overflow-wrap: anywhere;
-}
-
-.ubicacion-horario {
+.encabezado-dia {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    color: #777c70;
-    font-size: .8rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    background: #edf1e4;
+    color: #4d5e32;
+    font-weight: 800;
+    font-size: .85rem;
 }
 
-.ubicacion-horario span {
+.badge-dia {
+    background: #fff;
+    color: #5c6e3e;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: .75rem;
+    font-weight: 800;
+}
+
+.cuerpo-dia {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
+.clase-semanal {
+    padding: 12px;
+    background: #fff;
+    border: 1px solid #e6e9dc;
+    border-left: 4px solid #6f7e49;
+    border-radius: 12px;
+    transition: transform .18s, border-color .18s;
+}
+
+.clase-semanal:hover {
+    transform: translateY(-2px);
+    border-color: #c8d2b6;
+}
+
+.horas-clase-sem {
+    font-size: .78rem;
+    font-weight: 800;
+    color: #424c33;
+    margin-bottom: 5px;
+}
+
+.horas-clase-sem i {
+    color: #748253;
+    margin-right: 3px;
+}
+
+.materia-clase-sem {
+    margin: 0 0 7px;
+    color: #252a20;
+    font-size: .9rem;
+    font-weight: 800;
+    line-height: 1.3;
     overflow-wrap: anywhere;
 }
 
-.ubicacion-horario i {
-    margin-right: 4px;
+.meta-clase-sem {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: #777c70;
+    font-size: .75rem;
+}
+
+.meta-clase-sem i {
     color: #71814f;
-}
-
-.horas-clase {
-    color: #424c33;
-    font-size: .95rem;
-    font-weight: 800;
-    white-space: nowrap;
-}
-
-.horas-clase i {
-    color: #748253;
     margin-right: 4px;
+}
+
+.sin-clase-dia {
+    margin: auto;
+    padding: 18px 8px;
+    text-align: center;
+    color: #969b8f;
+    font-size: .78rem;
+    font-style: italic;
 }
 
 .tipo-clase {
     display: inline-block;
-    margin-top: 8px;
-    padding: 5px 9px;
+    padding: 4px 8px;
     color: #69734f;
     background: #f1f3eb;
     border-radius: 8px;
-    font-size: .72rem;
+    font-size: .7rem;
     font-weight: 700;
 }
 
@@ -781,6 +851,12 @@ document.addEventListener('DOMContentLoaded', function () {
     background: #59683a;
     border-color: #59683a;
     transform: translateY(-1px);
+}
+
+@media (max-width: 1199.98px) {
+    .horario-semanal-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 991.98px) {
@@ -825,12 +901,8 @@ document.addEventListener('DOMContentLoaded', function () {
         padding: 16px;
     }
 
-    .schedule-dinamico {
-        padding: 16px;
-    }
-
-    .horas-clase {
-        text-align: left;
+    .horario-semanal-grid {
+        grid-template-columns: 1fr;
     }
 }
 </style>
