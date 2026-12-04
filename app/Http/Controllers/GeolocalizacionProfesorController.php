@@ -76,7 +76,7 @@ class GeolocalizacionProfesorController extends Controller
         if (!$profesor->seguimiento_activo) {
             return response()->json([
                 'success' => false,
-                'message' => 'El seguimiento GPS no está activado.',
+                'message' => 'GPS Desactivado',
             ], 403);
         }
 
