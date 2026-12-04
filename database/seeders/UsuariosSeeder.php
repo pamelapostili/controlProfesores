@@ -11,7 +11,7 @@ class UsuariosSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'allen@gmail.com'],
             [
-                'name' => 'Alejandro',
+                'name' => 'Alejandro Reyes Chávez',
                 'password' => Hash::make('allen123'),
                 'rol' => 'alumno',
             ]
@@ -20,7 +20,7 @@ class UsuariosSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'postis@gmail.com'],
             [
-                'name' => 'Pamela',
+                'name' => 'Pamela Bibiano Chapuli',
                 'password' => Hash::make('postis123'),
                 'rol' => 'alumno',
             ]
@@ -29,7 +29,7 @@ class UsuariosSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'pugberto@gmail.com'],
             [
-                'name' => 'Pugberto',
+                'name' => 'Roberto Bibiano Reyes',
                 'password' => Hash::make('pugberto123'),
                 'rol' => 'profesor',
             ]
@@ -37,11 +37,11 @@ class UsuariosSeeder extends Seeder
 
         
         User::updateOrCreate(
-            ['email' => 'rosa@gmail.com'],
+            ['email' => 'taiga@gmail.com'],
             [
-                'name' => 'Rosa Ramirez',
-                'password' => Hash::make('rosa123'),
-                'rol' => 'alumno',
+                'name' => 'Rosa Ramirez Ramos',
+                'password' => Hash::make('taiga123'),
+                'rol' => 'profesor',
             ]
         );
     }

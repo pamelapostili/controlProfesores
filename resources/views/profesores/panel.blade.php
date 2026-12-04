@@ -1440,13 +1440,13 @@
                             {{ $profesor->horarios->count() === 1 ? 'Horario' : 'Horarios' }}
                         </span>
 
-<button type="button"
-        class="btn btn-uni rounded-pill px-3"
-        data-bs-toggle="modal"
-        data-bs-target="#editarHorariosModal">
-    <i class="bi bi-calendar-week me-1"></i>
-    Editar Horarios
-</button>
+                        <button type="button"
+                                class="btn btn-uni rounded-pill px-3"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editarHorariosModal">
+                            <i class="bi bi-calendar-week me-1"></i>
+                            Editar Horarios
+                        </button>
                     </div>
                 </div>
 
@@ -1466,11 +1466,11 @@
                                     <div class="horario-compacto-detalle">
                                         <span>
                                             <i class="bi bi-people me-1"></i>
-                                            Grupo: {{ $horario->grupo ?: 'Sin Asignar' }}
+                                            Grupo: {{ $horario->grupo_asignado ?? $horario->grupo ?? 'Sin Asignar' }}
                                         </span>
                                         <span>
                                             <i class="bi bi-geo-alt me-1"></i>
-                                            {{ $horario->edificio ?: 'Sin edificio' }}
+                                            {{ $horario->edificio ?: 'Sin Edificio' }}
                                             · Aula {{ $horario->aula ?: 'Sin Asignar' }}
                                         </span>
                                         <span>
@@ -2023,14 +2023,14 @@
                         <span>
                             Grupo:
                             <span class="resumen-grupo">
-                                {{ data_get($horario, 'grupo', 'Sin Grupo') ?: 'Sin grupo' }}
+                                {{ data_get($horario, 'grupo', 'Sin Grupo') ?: 'Sin Grupo' }}
                             </span>
                         </span>
 
                         <span>
                             Aula:
                             <span class="resumen-aula">
-                                {{ data_get($horario, 'aula', 'Sin Aula') ?: 'Sin aula' }}
+                                {{ data_get($horario, 'aula', 'Sin Aula') ?: 'Sin Aula' }}
                             </span>
                         </span>
                     </div>
@@ -2341,14 +2341,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="horario-resumen-horas">
                     <span class="resumen-inicio">--:--</span> -
                     <span class="resumen-fin">--:--</span>
-                </div>
-
-                <div class="horario-acciones">
-                    <span class="badge text-bg-success">Nuevo</span>
-                    <button type="button"
-                            class="btn btn-sm btn-outline-danger rounded-pill quitar-horario">
-                        <i class="bi bi-trash"></i>
-                    </button>
                 </div>
 
             </div>

@@ -8,61 +8,86 @@ use Illuminate\Validation\ValidationException;
 
 class ProfesorController extends Controller
 {
-    public function index(Request $request)
-    {
-        $search = trim((string) $request->input('q', ''));
-        $estatus = $request->input('estatus');
+public function index(Request $request)
+{
+    $search = trim((string) $request->input('q', ''));
+    $estatus = $request->input('estatus');
 
-        $alumno = $request->user();
+    $alumno = $request->user();
 
-        $profesores = Profesor::query()
-            ->with('horarios')
+    $profesores = Profesor::query()
+        ->with(['horarios' => function ($query) use ($alumno) {
 
-            // Mostrar solamente profesores asignados al grupo del alumno.
-            ->when($alumno && $alumno->rol === 'alumno', function ($query) use ($alumno) {
-                $query->whereHas('asignaciones', function ($asignacion) use ($alumno) {
-                    $asignacion->where('grupo_id', $alumno->grupo_id);
-                });
-            })
+            $query->addSelect('horarios_profesores.*');
 
-            // Buscador por nombre, correo, departamento, materia o ubicación.
-            ->when($search, function ($query) use ($search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('nombre', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('departamento', 'like', "%{$search}%")
-                        ->orWhereHas('horarios', function ($horario) use ($search) {
-                            $horario->where('materia', 'like', "%{$search}%")
-                                ->orWhere('edificio', 'like', "%{$search}%")
-                                ->orWhere('aula', 'like', "%{$search}%");
-                        });
-                });
-            })
-
-            ->orderBy('nombre')
-            ->get();
-
-            // Filtrar usando el estatus calculado automáticamente.
-            if ($estatus) {
-                $profesores = $profesores
-                    ->filter(fn ($profesor) =>
-                        $profesor->estatus_automatico_codigo === $estatus
+            $query->addSelect([
+                'grupo_asignado' => DB::table('asignaciones as a')
+                    ->join('materias as m', 'm.id', '=', 'a.materia_id')
+                    ->join('grupos as g', 'g.id', '=', 'a.grupo_id')
+                    ->select('g.nombre')
+                    ->whereColumn(
+                        'a.profesor_id',
+                        'horarios_profesores.profesor_id'
                     )
-                    ->values();
-            }
+                    ->whereColumn(
+                        'm.nombre',
+                        'horarios_profesores.materia'
+                    )
+                    ->when(
+                        $alumno && $alumno->rol === 'alumno',
+                        function ($subquery) use ($alumno) {
+                            $subquery->where(
+                                'a.grupo_id',
+                                $alumno->grupo_id
+                            );
+                        }
+                    )
+                    ->limit(1)
+            ]);
+        }])
 
-            $estatuses = [
-                'en_clase' => 'En Clase',
-                'disponible' => 'Disponible',
-                'no_disponible' => 'No Disponible',
-                'ubicacion_no_disponible' => 'Ubicación No Disponible',
-            ];
+        ->when($alumno && $alumno->rol === 'alumno', function ($query) use ($alumno) {
+            $query->whereHas('asignaciones', function ($asignacion) use ($alumno) {
+                $asignacion->where('grupo_id', $alumno->grupo_id);
+            });
+        })
 
-        return view(
-            'profesores.index',
-            compact('profesores', 'search', 'estatus', 'estatuses')
-        );
+        ->when($search, function ($query) use ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nombre', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('departamento', 'like', "%{$search}%")
+                    ->orWhereHas('horarios', function ($horario) use ($search) {
+                        $horario->where('materia', 'like', "%{$search}%")
+                            ->orWhere('edificio', 'like', "%{$search}%")
+                            ->orWhere('aula', 'like', "%{$search}%");
+                    });
+            });
+        })
+
+        ->orderBy('nombre')
+        ->get();
+
+    if ($estatus) {
+        $profesores = $profesores
+            ->filter(fn ($profesor) =>
+                $profesor->estatus_automatico_codigo === $estatus
+            )
+            ->values();
     }
+
+    $estatuses = [
+        'en_clase' => 'En Clase',
+        'disponible' => 'Disponible',
+        'no_disponible' => 'No Disponible',
+        'ubicacion_no_disponible' => 'Ubicación No Disponible',
+    ];
+
+    return view(
+        'profesores.index',
+        compact('profesores', 'search', 'estatus', 'estatuses')
+    );
+}
 
     public function actualizarHorarios(Request $request)
 {
@@ -144,21 +169,49 @@ class ProfesorController extends Controller
     return back()->with('success', 'Tus horarios se actualizaron correctamente.');
 }
 
-    public function show(Request $request, Profesor $profesor)
-    {
-        $alumno = $request->user();
+public function show(Request $request, Profesor $profesor)
+{
+    $alumno = $request->user();
 
-        // Impedir que un alumno consulte profesores de otro grupo.
-        if ($alumno && $alumno->rol === 'alumno') {
-            $tieneAcceso = $profesor->asignaciones()
-                ->where('grupo_id', $alumno->grupo_id)
-                ->exists();
+    // Impedir que un alumno consulte profesores de otro grupo.
+    if ($alumno && $alumno->rol === 'alumno') {
+        $tieneAcceso = $profesor->asignaciones()
+            ->where('grupo_id', $alumno->grupo_id)
+            ->exists();
 
-            abort_unless($tieneAcceso, 403);
-        }
-
-        $profesor->load('horarios');
-
-        return view('profesores.show', compact('profesor'));
+        abort_unless($tieneAcceso, 403);
     }
+
+    $profesor->load(['horarios' => function ($query) use ($alumno) {
+
+        $query->addSelect('horarios_profesores.*');
+
+        $query->addSelect([
+            'grupo_asignado' => DB::table('asignaciones as a')
+                ->join('materias as m', 'm.id', '=', 'a.materia_id')
+                ->join('grupos as g', 'g.id', '=', 'a.grupo_id')
+                ->select('g.nombre')
+                ->whereColumn(
+                    'a.profesor_id',
+                    'horarios_profesores.profesor_id'
+                )
+                ->whereColumn(
+                    'm.nombre',
+                    'horarios_profesores.materia'
+                )
+                ->when(
+                    $alumno && $alumno->rol === 'alumno',
+                    function ($subquery) use ($alumno) {
+                        $subquery->where(
+                            'a.grupo_id',
+                            $alumno->grupo_id
+                        );
+                    }
+                )
+                ->limit(1)
+        ]);
+    }]);
+
+    return view('profesores.show', compact('profesor'));
+}
 }
