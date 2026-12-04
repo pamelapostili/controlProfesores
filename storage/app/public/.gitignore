@@ -1,2 +1,8 @@
 *
 !.gitignore
+
+!fotos-profesores/
+!fotos-profesores/**
+
+!profesores/
+!profesores/**
